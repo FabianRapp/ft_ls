@@ -16,6 +16,7 @@
  * [ ] multiple flags in 1 args
  * [ ] Generell error handling ..
  * [ ] sofar tested with terminal ls. piped ls is diffrent output
+ * [ ] file args are not printed
  * [~] TIME sorting
  * [x] line splitting for multiple input paths, currently only for -R
 */
@@ -43,9 +44,12 @@ char *get_sub_dir_path(const char *path, const char *sub_name) {
 
 //todo: long format
 //todo: needs to take max size of the files in the dir
-void print_info(const char *name, struct stat stats, t_modes modes, const char *path, size_t max_file_size_in_dir) {
-	if (!modes.Long) {
-		ft_printf("%s  ", name);
+void print_info(t_main *data, const char *name, struct stat stats, const char *path, size_t max_file_size_in_dir) {
+	if (name[0] == '.' && !data->modes.all) {
+		return ;
+	}
+	if (!data->modes.Long) {
+		ft_printf("%s\n", name);
 		return ;
 	}
 	char *file_path = get_sub_dir_path(path, name); // todo: this was allready allocted and freed before, could be only alloced before
@@ -58,8 +62,6 @@ void print_info(const char *name, struct stat stats, t_modes modes, const char *
 	char *owner = "OWNER";
 	char *flags = "FLAGS";
 	char *group = "GROUP";
-
-
 
 	//todo: missing link stuff
 	ft_printf("%s %u %s %s %u", permissons, stats.st_nlink, owner, group, stats.st_size);
@@ -81,6 +83,7 @@ void print_info(const char *name, struct stat stats, t_modes modes, const char *
 	free(file_path);
 }
 
+// todo: extract a handle file function
 void handle_dir(t_main *data, const char *path) {
 	DIR *dir = opendir(path);
 	if (dir == NULL) {
@@ -127,12 +130,13 @@ void handle_dir(t_main *data, const char *path) {
 	} else /*(!modes.reverse && !modes.time) */ {
 		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry);
 	}
+
 	for (int i = 0; i < sub_file_count; i++) {
 		struct my_dir_ent *content = sub_files + i;
 		if (content->dirent.d_name[0] == '.' && !data->modes.all) {
 			continue ;
 		}
-		print_info(content->dirent.d_name, content->stats, data->modes, path, max_file_size_in_dir);
+		print_info(data, content->dirent.d_name, content->stats, path, max_file_size_in_dir);
 		if (data->modes.recursive && content->dirent.d_type == DT_DIR
 			&& ft_strcmp(content->dirent.d_name, ".") && ft_strcmp(content->dirent.d_name, "..")
 		) {
@@ -145,6 +149,10 @@ void handle_dir(t_main *data, const char *path) {
 			dyn_arr_add_save((void**)&data->paths, (void*)(&rec_dir), data->path_count++);
 		}
 	}
+	if (data->modes.recursive) {
+		//ft_printf("\n");//todo: this new line should only print if this was not the last dir
+	}
+
 	dyn_arr_free((void**)(&sub_files));
 }
 
@@ -157,22 +165,26 @@ void handle_path(t_main *data, const char *path) {
 	}
 	unsigned type_bits = stat.st_mode & S_IFMT;
 
-    if (type_bits == S_IFSOCK) { //  0140000   socket
-	}
-	if (type_bits == S_IFLNK) { //symbolic link
-	}
-	if (type_bits == S_IFREG) { //regular file
-	}
-	if (type_bits == S_IFBLK) { //block device
-	}
+    //if (type_bits == S_IFSOCK) { //  0140000   socket
+	//}
+	//if (type_bits == S_IFLNK) { //symbolic link
+	//}
+	//if (type_bits == S_IFREG) { //regular file
+	//}
+	//if (type_bits == S_IFBLK) { //block device
+	//}
 	if (type_bits == S_IFDIR) { //directory
 		handle_dir(data, path);
 	}
-	if (type_bits == S_IFCHR) { //character device
+	//if (type_bits == S_IFCHR) { //character device
+	//}
+	//if (type_bits == S_IFIFO) { //FIFO
+	//}
+	else {
+		size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
+		char *name = path;//todo: needs file name
+		print_info(data, name, stat, path, max_file_size_in_dir);
 	}
-	if (type_bits == S_IFIFO) { //FIFO
-	}
-	ft_fprintf(1, "\n");
 
 	unsigned permisson_bits = stat.st_mode & 0777;
 
@@ -193,6 +205,9 @@ int main(int ac, char **av) {
 		return init_ret;
 	}
 
+	//todo: first needs to handle files that are given as an argument, then dirs..
+	//would make sense to push them into 2 diffrent lists
+
 	int i =0;
 	while (i < data.path_count) {
 		// todo: super slow to sort all the time, better lists with sorted insert
@@ -204,7 +219,7 @@ int main(int ac, char **av) {
 		}
 		handle_path(&data, data.paths[i]);
 		if (++i < data.path_count) {
-			//ft_printf("\n\n");
+			ft_printf("\n\n");
 		}
 	}
 	cleanup_and_exit(&data, NULL, 0);
