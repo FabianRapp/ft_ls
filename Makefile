@@ -8,10 +8,10 @@ LD_FLAGS := -fsanitize=address
 LIBFT := ./libft/libft.a
 
 SRC = src/main.c src/cmp_utils.c src/to_str_utils.c
-OBJ = $(SRC:%.c=%.o)
+OBJ = $(SRC:src/%.c=obj/%.o)
 
 TEST_SRC = test.c
-TEST_OBJ = $(TEST_SRC:%.c=%.o)
+TEST_OBJ = $(TEST_SRC:%.c=obj/%.o)
 
 INCLUDE := -Ilibft
 
@@ -29,7 +29,12 @@ $(LIBFT):
 
 $(OBJ): src/ft_ls.h
 
-%.o: %.c
+obj/%.o: src/%.c
+	@mkdir -p obj
+	@$(CC) $(INCLUDE) $(CFLAGS) -c $< -o $@
+
+obj/%.o: %.c
+	@mkdir -p obj
 	@$(CC) $(INCLUDE) $(CFLAGS) -c $< -o $@
 
 clean:
