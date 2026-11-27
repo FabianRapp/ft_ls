@@ -99,10 +99,10 @@ void make_argv(char **argv, char *first_arg, ...) {
 }
 
 
-int run_test(char *target_dir, char *flags) {
+int run_test(char *target_dir, char *flags1, char *flags2) {
 	char *argv[1024];
 
-	make_argv(argv, "ls", target_dir, flags, NULL);
+	make_argv(argv, "ls", target_dir, flags1, flags2, NULL);
 	char *base = run_and_capture(ls, argv);
 
 	free(argv[0]);
@@ -129,5 +129,5 @@ int main(void) {
 	ft_printf("Starting tests..\n");
 
 	//run_test("test", "-r");
-	run_test("test", "-R");
+	run_test("test", "-z", "");
 }

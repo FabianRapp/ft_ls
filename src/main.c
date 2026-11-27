@@ -15,56 +15,10 @@
  * [ ] LONG
  * [ ] multiple flags in 1 args
  * [ ] Generell error handling ..
+ * [ ] sofar tested with terminal ls. piped ls is diffrent output
  * [~] TIME sorting
  * [x] line splitting for multiple input paths, currently only for -R
 */
-
-[[noreturn]]void cleanup_and_exit(t_main *data, char *reason, int status) {
-	for (int i = 0; i < data->path_count; i++) {
-		free(data->paths[i]);
-	}
-	dyn_arr_free((void **)(&data->paths));
-
-	if (reason) {
-		ft_fprintf(2, "ft_ls: Error: %s\n", reason);
-	}
-	exit(status);
-}
-
-void set_mode(t_modes *modes, t_args_type type) {
-	switch (type) {
-		default:
-			case (LONG): modes->Long = 1; break ;
-			case (RECURSIVE): modes->recursive = 1; break ;
-			case (ALL): modes->all = 1; break ;
-			case (REVERSE): modes->reverse = 1; break ;
-			case (TIME): modes->time = 1; break ;
-			case (PATH): break ;
-	}
-}
-
-//todo: needs rework
-t_args_type args_type(const char *arg) {
-	if (arg[0] != '-') {
-		return PATH;
-	}
-	const char *flags[][2] = {
-		{"-l", "-l"},
-		{"-R", "--recursive"},
-		{"-a", "--all"},
-		{"-r", "--reverse"},
-		{"-t", "-t"},
-	};
-	const t_args_type types[] = {
-		LONG, RECURSIVE, ALL, REVERSE, TIME,
-	};
-	for (int i = 0; i < sizeof flags / sizeof flags[0]; i++) {
-		if (!ft_strcmp(arg, flags[i][0]) || !ft_strcmp(arg, flags[i][1])) {
-			return types[i];
-		}
-	}
-	return PATH;
-}
 
 char *get_sub_dir_path(const char *path, const char *sub_name) {
 	char *sub_dir;
@@ -228,36 +182,6 @@ gid_t     st_gid;         /* Group ID of owner */
 off_t     st_size;        /* Total size, in bytes */
 blksize_t st_blksize;     /* Block size for filesystem I/O */
 blkcnt_t  st_blocks;      /* Number of 512B blocks allocated */
-}
-
-int init(int ac, char **av, t_main *data) {
-	data->paths = dyn_arr_init(sizeof(char *), 0);
-	if (!data->paths) {
-		cleanup_and_exit(data, strerror(errno), errno);
-	}
-	data->path_count = 0;
-
-	for (int i = 1; i < ac; i++) {
-		const t_args_type arg_type = args_type(av[i]);
-		set_mode(&data->modes, arg_type);
-		if (arg_type == PATH) {
-			char *path = ft_strdup(av[i]);
-			if (!path || dyn_arr_add_save((void**)(&data->paths), (void*)(&path), data->path_count++)) {
-				cleanup_and_exit(data, strerror(errno), errno);
-			}
-		}
-		//ft_printf("args type %s\n", to_str_args_type(arg_type));
-	}
-
-	//ft_printf("path count: %d\n", path_count);
-	
-	if (data->path_count == 0) {
-		char *cur_dir = ft_strdup(".");
-		if (!cur_dir || dyn_arr_add_save((void**)(&data->paths), (void*)(&cur_dir), data->path_count++)) {
-			cleanup_and_exit(data, strerror(errno), errno);
-		}
-	}
-	return 0;
 }
 
 int main(int ac, char **av) {

@@ -7,7 +7,7 @@ CFLAGS := -g -fsanitize=address
 LD_FLAGS := -fsanitize=address
 LIBFT := ./libft/libft.a
 
-SRC = src/main.c src/cmp_utils.c src/to_str_utils.c
+SRC = src/main.c src/cmp_utils.c src/to_str_utils.c src/init_exit.c
 OBJ = $(SRC:src/%.c=obj/%.o)
 
 TEST_SRC = test.c
@@ -17,7 +17,7 @@ INCLUDE := -Ilibft
 
 .PHONY: clean fclean re tests test
 
-all: $(NAME)
+all: $(NAME) tests
 
 $(NAME): $(OBJ) $(LIBFT)
 	@$(CC) $(CFLAGS) $(OBJ) $(LIBFT) -o $(NAME) $(LD_FLAGS)

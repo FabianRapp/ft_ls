@@ -10,21 +10,18 @@
 //-a, --all //do not ignore entries starting with .
 //-t     sort by time, newest first; see --time
 //-r, --reverse //reverse order while sorting
-typedef enum {
-	PATH,
-	LONG,
-	RECURSIVE,
-	ALL,
-	REVERSE,
-	TIME,
-} t_args_type;
 
-typedef struct s_modes {
-	unsigned Long : 1;
-	unsigned recursive : 1;
-	unsigned all : 1;
-	unsigned reverse : 1;
-	unsigned time : 1;
+#include <stdint.h>
+
+typedef union u_modes {
+	struct {
+		uint8_t Long      : 1;
+		uint8_t recursive : 1;
+		uint8_t all       : 1;
+		uint8_t reverse   : 1;
+		uint8_t time      : 1;
+	};
+	uint8_t bits;
 } t_modes;
 
 struct my_dir_ent {
@@ -48,6 +45,10 @@ bool cmp_dir_entry_time(const void *a, const void *b);
 bool cmp_dir_entry_time_reverse(const void *a, const void *b);
 
 // to_str_utils.c
-const char *to_str_args_type(t_args_type type);
+
+
+// init_exit.c
+int init(int ac, char **av, t_main *data);
+[[noreturn]]void cleanup_and_exit(t_main *data, char *reason, int status);
 
 #endif
