@@ -7,7 +7,8 @@ CFLAGS := -g -fsanitize=address
 LD_FLAGS := -fsanitize=address
 LIBFT := ./libft/libft.a
 
-SRC = src/main.c
+SRC = src/main.c src/cmp_utils.c src/to_str_utils.c
+OBJ = $(SRC:%.c=%.o)
 
 TEST_SRC = test.c
 TEST_OBJ = $(TEST_SRC:%.c=%.o)
@@ -16,26 +17,28 @@ INCLUDE := -Ilibft
 
 .PHONY: clean fclean re tests test
 
-all: $(NAME) tests
+all: $(NAME)
 
-$(NAME): $(SRC) $(LIBFT)
-	@$(CC) $(CFLAGS) $(SRC) $(INCLUDE) $(LIBFT) -o $(NAME) $(LD_FLAGS)
+$(NAME): $(OBJ) $(LIBFT)
+	@$(CC) $(CFLAGS) $(OBJ) $(LIBFT) -o $(NAME) $(LD_FLAGS)
 
 
 $(LIBFT):
-	git clone https://github.com/FabianRapp/libft.git
+	@test -d libft || git clone https://github.com/FabianRapp/libft.git
 	@cd libft && make "CFLAGS=$(CFLAGS)"
+
+$(OBJ): src/ft_ls.h
 
 %.o: %.c
 	@$(CC) $(INCLUDE) $(CFLAGS) -c $< -o $@
 
 clean:
 	cd libft && make clean
-	rm -f $(TEST_OBJ)
-	rm -f $(NAME)
+	rm -f $(OBJ) $(TEST_OBJ)
 
 fclean: clean
 	rm -rf obj
+	rm -f $(NAME)
 	rm -f $(TEST_NAME)
 	cd libft && make fclean
 
@@ -47,4 +50,4 @@ tests: $(TEST_OBJ) $(LIBFT)
 test: tests
 	@./$(TEST_NAME)
 
-re: fclean $(NAME)
+re: fclean all

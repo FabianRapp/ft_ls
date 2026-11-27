@@ -1,4 +1,5 @@
 #include <libft.h>
+#include "ft_ls.h"
 #include <sys/types.h>
 #include <dirent.h>
 #include <errno.h>
@@ -18,44 +19,6 @@
  * [x] line splitting for multiple input paths, currently only for -R
 */
 
-
-//-l     use a long listing format
-//       -R, --recursive //list subdirectories recursively
-//-a, --all //do not ignore entries starting with .
-//-t     sort by time, newest first; see --time
-//-r, --reverse //reverse order while sorting
-typedef enum {
-	PATH,
-	LONG,
-	RECURSIVE,
-	ALL,
-	REVERSE,
-	TIME,
-} t_args_type;
-
-typedef struct s_modes {
-	unsigned Long : 1;
-	unsigned recursive : 1;
-	unsigned all : 1;
-	unsigned reverse : 1;
-	unsigned time : 1;
-} t_modes;
-
-struct my_dir_ent {
-	struct dirent dirent;
-	struct stat stats;
-};
-
-const char *args_type_to_str(t_args_type type) {
-	switch (type) {
-		default:
-			case (LONG): return "LONG";
-			case (RECURSIVE): return "RECURSIVE";
-			case (ALL): return "ALL";
-			case (REVERSE): return "REVERSE";
-			case (PATH): return "PATH";
-	}
-}
 
 void set_mode(t_modes *modes, t_args_type type) {
 	switch (type) {
@@ -151,48 +114,6 @@ void print_info(const char *name, struct stat stats, t_modes modes, const char *
 	ft_printf(" %s", name);
 	ft_printf("\n");
 	free(file_path);
-}
-
-bool cmp_paths(const void *a, const void *b) {
-	char **a_ent = (char **)a;
-	char **b_ent = (char **)b;
-	return ft_strcmp(*a_ent, *b_ent) > 0;
-}
-
-bool cmp_paths_reverse(const void *a, const void *b) {
-	char **a_ent = (char **)a;
-	char **b_ent = (char **)b;
-	return ft_strcmp(*a_ent, *b_ent) < 0;
-}
-
-bool cmp_dir_entry(const void *a, const void *b) {
-	struct my_dir_ent *a_ent = (struct my_dir_ent *)a;
-	struct my_dir_ent *b_ent = (struct my_dir_ent *)b;
-	return ft_strcmp(a_ent->dirent.d_name, b_ent->dirent.d_name) > 0;
-}
-
-bool cmp_dir_entry_reverse(const void *a, const void *b) {
-	struct my_dir_ent *a_ent = (struct my_dir_ent *)a;
-	struct my_dir_ent *b_ent = (struct my_dir_ent *)b;
-	return ft_strcmp(a_ent->dirent.d_name, b_ent->dirent.d_name) < 0;
-}
-
-bool cmp_dir_entry_time(const void *a, const void *b) {
-	struct my_dir_ent *a_ent = (struct my_dir_ent *)a;
-	struct my_dir_ent *b_ent = (struct my_dir_ent *)b;
-	if (a_ent->stats.st_mtim.tv_sec == b_ent->stats.st_mtim.tv_sec) {
-		return a_ent->stats.st_mtim.tv_nsec < b_ent->stats.st_mtim.tv_nsec;
-	}
-	return a_ent->stats.st_mtim.tv_sec < b_ent->stats.st_mtim.tv_sec;
-}
-
-bool cmp_dir_entry_time_reverse(const void *a, const void *b) {
-	struct my_dir_ent *a_ent = (struct my_dir_ent *)a;
-	struct my_dir_ent *b_ent = (struct my_dir_ent *)b;
-	if (a_ent->stats.st_mtim.tv_sec == b_ent->stats.st_mtim.tv_sec) {
-		return a_ent->stats.st_mtim.tv_nsec > b_ent->stats.st_mtim.tv_nsec;
-	}
-	return a_ent->stats.st_mtim.tv_sec > b_ent->stats.st_mtim.tv_sec;
 }
 
 void handle_dir(const char *path, t_modes modes, char ***paths, int *path_count) {
@@ -298,6 +219,9 @@ blksize_t st_blksize;     /* Block size for filesystem I/O */
 blkcnt_t  st_blocks;      /* Number of 512B blocks allocated */
 }
 
+void init() {
+}
+
 int main(int ac, char **av) {
 	char **paths = dyn_arr_init(sizeof(char *), 0);
 	if (!paths) {
@@ -319,7 +243,7 @@ int main(int ac, char **av) {
 			}
 			dyn_arr_add_save((void**)(&paths), (void*)(&path), path_count++);
 		}
-		//ft_printf("args type %s\n", args_type_to_str(arg_type));
+		//ft_printf("args type %s\n", to_str_args_type(arg_type));
 	}
 
 	//ft_printf("path count: %d\n", path_count);
