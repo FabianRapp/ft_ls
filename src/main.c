@@ -139,7 +139,7 @@ void print_info(const char *name, struct stat stats, t_modes modes, const char *
 
 
 	{ // time
-		char *last_modified = ctime(&stats.st_mtim);
+		char *last_modified = ctime((time_t *)(&stats.st_mtim));
 		while (*last_modified != ' ') {
 			last_modified++;
 		}
@@ -285,6 +285,7 @@ void handle_path(const char *path, t_modes modes, char ***paths, int *path_count
 	}
 	if (type_bits == S_IFIFO) { //FIFO
 	}
+	ft_fprintf(1, "\n");
 
 	unsigned permisson_bits = stat.st_mode & 0777;
 
@@ -343,7 +344,7 @@ int main(int ac, char **av) {
 		}
 		handle_path(paths[i], modes, &paths, &path_count);
 		if (++i < path_count) {
-			ft_printf("\n\n");
+			//ft_printf("\n\n");
 		}
 	}
 	for (int i = 0; i < path_count; i++) {
@@ -353,3 +354,4 @@ int main(int ac, char **av) {
 	dyn_arr_free((void **)(&paths));
 	return 0;
 }
+
