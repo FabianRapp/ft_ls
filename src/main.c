@@ -96,11 +96,7 @@ static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_
 	}
 }
 
-struct dir_content {
-	struct my_dir_ent* sub_files;
-	int sub_file_count;
-	int max_file_size_in_dir;
-};
+
 
 void handle_dir(t_main *data, const char *path);
 
@@ -246,11 +242,14 @@ int main(int ac, char **av) {
 		return init_ret;
 	}
 
-	// todo: need proper sorting
-	if (!data.modes.reverse) {
-		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths);
-	} else {
+	if (data.modes.reverse && !data.modes.time) {
 		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths_reverse);
+	} else if (!data.modes.reverse && data.modes.time) {
+		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths_time);
+	} else if (data.modes.reverse && data.modes.time) {
+		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths_time_reverse);
+	} else /*(!modes.reverse && !modes.time) */ {
+		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths);
 	}
 
 	//todo: first needs to handle files that are given as an argument, then dirs..
@@ -263,13 +262,6 @@ int main(int ac, char **av) {
 
 	i =0;
 	while (i < data.path_count) {
-		// todo: super slow to sort all the time, better lists with sorted insert
-		// todo: needs time flag sorting
-		if (!data.modes.reverse) {
-			ft_sort(data.paths + i, sizeof(char *), data.path_count - i, cmp_paths);
-		} else {
-			ft_sort(data.paths + i, sizeof(char *), data.path_count - i, cmp_paths_reverse);
-		}
 		filter_dirs(&data, data.paths[i]);
 		i++;
 	}

@@ -13,6 +13,12 @@
 
 #include <stdint.h>
 
+struct dir_content {
+	struct my_dir_ent* sub_files;
+	int sub_file_count;
+	int max_file_size_in_dir;
+};
+
 typedef union u_modes {
 	struct {
 		uint8_t Long      : 1;
@@ -27,6 +33,7 @@ typedef union u_modes {
 struct my_dir_ent {
 	struct dirent dirent;
 	struct stat stats;
+	char *path; // for workaround in main() to sort by time and still have the path orianted control flow
 };
 
 typedef struct s_main {
@@ -41,6 +48,8 @@ typedef struct s_main {
 // cmp_utils.c
 bool cmp_paths(const void *a, const void *b);
 bool cmp_paths_reverse(const void *a, const void *b);
+bool cmp_paths_time(const void *a, const void *b);
+bool cmp_paths_time_reverse(const void *a, const void *b);
 bool cmp_dir_entry(const void *a, const void *b);
 bool cmp_dir_entry_reverse(const void *a, const void *b);
 bool cmp_dir_entry_time(const void *a, const void *b);
