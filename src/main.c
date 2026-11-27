@@ -142,7 +142,7 @@ void handle_dir(t_main *data, const char *path) {
 				dyn_arr_free((void**)(&sub_files));
 				return ;
 			}
-			dyn_arr_add_save((void**)data->paths, (void*)(&rec_dir), data->path_count++);
+			dyn_arr_add_save((void**)&data->paths, (void*)(&rec_dir), data->path_count++);
 		}
 	}
 	dyn_arr_free((void**)(&sub_files));
