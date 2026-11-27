@@ -19,6 +19,17 @@
  * [x] line splitting for multiple input paths, currently only for -R
 */
 
+[[noreturn]]void cleanup_and_exit(t_main *data, char *reason, int status) {
+	for (int i = 0; i < data->path_count; i++) {
+		free(data->paths[i]);
+	}
+	dyn_arr_free((void **)(&data->paths));
+
+	if (reason) {
+		ft_fprintf(2, "ft_ls: Error: %s\n", reason);
+	}
+	exit(status);
+}
 
 void set_mode(t_modes *modes, t_args_type type) {
 	switch (type) {
@@ -219,63 +230,58 @@ blksize_t st_blksize;     /* Block size for filesystem I/O */
 blkcnt_t  st_blocks;      /* Number of 512B blocks allocated */
 }
 
-void init() {
-}
-
-int main(int ac, char **av) {
-	char **paths = dyn_arr_init(sizeof(char *), 0);
-	if (!paths) {
-		ft_printf("Malloc error\n");
-		return 1;
+int init(int ac, char **av, t_main *data) {
+	data->paths = dyn_arr_init(sizeof(char *), 0);
+	if (!data->paths) {
+		cleanup_and_exit(data, strerror(errno), errno);
 	}
-	int path_count = 0;
-	t_modes modes = {0};
+	data->path_count = 0;
 
 	for (int i = 1; i < ac; i++) {
 		const t_args_type arg_type = args_type(av[i]);
-		set_mode(&modes, arg_type);
+		set_mode(&data->modes, arg_type);
 		if (arg_type == PATH) {
 			char *path = ft_strdup(av[i]);
-			if (!path) {
-				//todo: cleanup
-				ft_printf("Malloc error\n");
-				return 1;
+			if (!path || dyn_arr_add_save((void**)(&data->paths), (void*)(&path), data->path_count++)) {
+				cleanup_and_exit(data, strerror(errno), errno);
 			}
-			dyn_arr_add_save((void**)(&paths), (void*)(&path), path_count++);
 		}
 		//ft_printf("args type %s\n", to_str_args_type(arg_type));
 	}
 
 	//ft_printf("path count: %d\n", path_count);
-
-	if (path_count == 0) {
+	
+	if (data->path_count == 0) {
 		char *cur_dir = ft_strdup(".");
-		if (!cur_dir) {
-			//todo: cleanup
-			ft_printf("Malloc error\n");
-			return 1;
+		if (!cur_dir || dyn_arr_add_save((void**)(&data->paths), (void*)(&cur_dir), data->path_count++)) {
+			cleanup_and_exit(data, strerror(errno), errno);
 		}
-		dyn_arr_add_save((void**)(&paths), (void*)(&cur_dir), path_count++);
 	}
+	return 0;
+}
+
+int main(int ac, char **av) {
+	t_main data = {.paths = NULL, .path_count = 0, .modes = {0}};
+
+	int init_ret = init(ac, av, &data);
+	if (init_ret) {
+		return init_ret;
+	}
+
 	int i =0;
-	while (i < path_count) {
+	while (i < data.path_count) {
 		// todo: super slow to sort all the time, better lists with sorted insert
 		// todo: needs time flag sorting
-		if (!modes.reverse) {
-			ft_sort(paths + i, sizeof(char *), path_count - i, cmp_paths);
+		if (!data.modes.reverse) {
+			ft_sort(data.paths + i, sizeof(char *), data.path_count - i, cmp_paths);
 		} else {
-			ft_sort(paths + i, sizeof(char *), path_count - i, cmp_paths_reverse);
+			ft_sort(data.paths + i, sizeof(char *), data.path_count - i, cmp_paths_reverse);
 		}
-		handle_path(paths[i], modes, &paths, &path_count);
-		if (++i < path_count) {
+		handle_path(data.paths[i], data.modes, &data.paths, &data.path_count);
+		if (++i < data.path_count) {
 			//ft_printf("\n\n");
 		}
 	}
-	for (int i = 0; i < path_count; i++) {
-		free(paths[i]);
-	}
-
-	dyn_arr_free((void **)(&paths));
-	return 0;
+	cleanup_and_exit(&data, NULL, 0);
 }
 
