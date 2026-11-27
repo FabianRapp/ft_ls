@@ -24,6 +24,7 @@ bool cmp_dir_entry_reverse(const void *a, const void *b) {
 	return ft_strcmp(a_ent->dirent.d_name, b_ent->dirent.d_name) < 0;
 }
 
+// todo: tie
 bool cmp_dir_entry_time(const void *a, const void *b) {
 	struct my_dir_ent *a_ent = (struct my_dir_ent *)a;
 	struct my_dir_ent *b_ent = (struct my_dir_ent *)b;
@@ -33,6 +34,7 @@ bool cmp_dir_entry_time(const void *a, const void *b) {
 	return a_ent->stats.st_mtim.tv_sec < b_ent->stats.st_mtim.tv_sec;
 }
 
+// todo: tie
 bool cmp_dir_entry_time_reverse(const void *a, const void *b) {
 	struct my_dir_ent *a_ent = (struct my_dir_ent *)a;
 	struct my_dir_ent *b_ent = (struct my_dir_ent *)b;

@@ -44,19 +44,20 @@ char *get_sub_dir_path(const char *path, const char *sub_name) {
 
 //todo: long format
 //todo: needs to take max size of the files in the dir
-void print_info(t_main *data, const char *name, struct stat stats, const char *path, size_t max_file_size_in_dir) {
-	if (name[0] == '.' && !data->modes.all) {
-		return ;
-	}
+void print_info(t_main *data, const char *name, struct stat stats, size_t max_file_size_in_dir) {
+	//if (name[0] == '.' && !data->modes.all) {
+	//	return ;
+	//}
+	data->printed = true;
 	if (!data->modes.Long) {
 		ft_printf("%s\n", name);
 		return ;
 	}
-	char *file_path = get_sub_dir_path(path, name); // todo: this was allready allocted and freed before, could be only alloced before
-	if (!file_path) {
-		//todo: error etc..
-		return ;
-	}
+	//char *file_path = get_sub_dir_path(path, name); // todo: this was allready allocted and freed before, could be only alloced before
+	//if (!file_path) {
+	//	//todo: error etc..
+	//	return ;
+	//}
 
 	char *permissons = "---------";
 	char *owner = "OWNER";
@@ -80,7 +81,78 @@ void print_info(t_main *data, const char *name, struct stat stats, const char *p
 
 	ft_printf(" %s", name);
 	ft_printf("\n");
-	free(file_path);
+	//free(file_path);
+}
+
+static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_count) {
+	if (data->modes.reverse && !data->modes.time) {
+		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_reverse);
+	} else if (!data->modes.reverse && data->modes.time) {
+		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_time);
+	} else if (data->modes.reverse && data->modes.time) {
+		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_time_reverse);
+	} else /*(!modes.reverse && !modes.time) */ {
+		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry);
+	}
+}
+
+struct dir_content {
+	struct my_dir_ent* sub_files;
+	int sub_file_count;
+	int max_file_size_in_dir;
+};
+
+void handle_dir(t_main *data, const char *path);
+
+void rad_dir() {
+}
+
+void output_dir(t_main *data, struct dir_content content, char *path) {
+	if (!content.sub_file_count) {
+		return ;
+	}
+	data->printed = true;
+	apply_sort(data, content.sub_files, content.sub_file_count);
+
+	int recursisive_dir_count = 0;
+
+	for (int i = 0; i < content.sub_file_count; i++) {
+		struct my_dir_ent *item = content.sub_files + i;
+		if (item->dirent.d_name[0] == '.' && !data->modes.all) {
+			continue ;
+		}
+		print_info(data, item->dirent.d_name, item->stats, content.max_file_size_in_dir);
+		bool dir_should_be_added_recursivly = data->modes.recursive
+			&& item->dirent.d_type == DT_DIR
+			&& ft_strcmp(item->dirent.d_name, ".")
+			&& ft_strcmp(item->dirent.d_name, "..");
+		if (dir_should_be_added_recursivly) {
+			//char *rec_dir = get_sub_dir_path(path, item->dirent.d_name);
+			//if (!rec_dir) {
+			//	dyn_arr_free((void**)(&content.sub_files));
+			//	cleanup_and_exit(data, strerror(errno), errno);
+			//}
+			if (i != recursisive_dir_count) {
+				dyn_arr_add_save((void**)&content.sub_files, item,recursisive_dir_count++);
+			} else {
+				recursisive_dir_count++;
+			}
+			//if (dyn_arr_add_save((void**)&data->paths, (void*)(&rec_dir), data->path_count++)) {
+			//	free(rec_dir);
+			//	dyn_arr_free((void**)(&content.sub_files));
+			//	cleanup_and_exit(data, strerror(errno), errno);
+			//}
+		}
+	}
+
+	for (int i = 0; i < recursisive_dir_count; i++) {
+		struct my_dir_ent *item = content.sub_files + i;
+		char *rec_dir = get_sub_dir_path(path, item->dirent.d_name);
+		handle_dir(data, rec_dir);
+		free(rec_dir);
+	}
+
+	dyn_arr_free((void**)(&content.sub_files));
 }
 
 // todo: extract a handle file function
@@ -90,7 +162,10 @@ void handle_dir(t_main *data, const char *path) {
 		ft_fprintf(2, "ft_ls: cannot open directory '%s': %s\n", path, strerror(errno));
 		return ;
 	}
-	if (data->modes.recursive || data->path_count > 1) {
+	if (data->printed) {
+		ft_printf("\n");
+	}
+	if (data->modes.recursive || data->printed || data->path_count > 1) {
 		ft_printf("%s:\n", path);
 	}
 	struct my_dir_ent* sub_files = (struct my_dir_ent*)dyn_arr_init(sizeof(struct my_dir_ent), 24);
@@ -121,42 +196,17 @@ void handle_dir(t_main *data, const char *path) {
 		}
 	}
 	closedir(dir);
-	if (data->modes.reverse && !data->modes.time) {
-		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_reverse);
-	} else if (!data->modes.reverse && data->modes.time) {
-		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_time);
-	} else if (data->modes.reverse && data->modes.time) {
-		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_time_reverse);
-	} else /*(!modes.reverse && !modes.time) */ {
-		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry);
-	}
 
-	for (int i = 0; i < sub_file_count; i++) {
-		struct my_dir_ent *content = sub_files + i;
-		if (content->dirent.d_name[0] == '.' && !data->modes.all) {
-			continue ;
-		}
-		print_info(data, content->dirent.d_name, content->stats, path, max_file_size_in_dir);
-		if (data->modes.recursive && content->dirent.d_type == DT_DIR
-			&& ft_strcmp(content->dirent.d_name, ".") && ft_strcmp(content->dirent.d_name, "..")
-		) {
-			char *rec_dir = get_sub_dir_path(path, content->dirent.d_name);
-			if (!rec_dir) {
-				//todo: error etc..
-				dyn_arr_free((void**)(&sub_files));
-				return ;
-			}
-			dyn_arr_add_save((void**)&data->paths, (void*)(&rec_dir), data->path_count++);
-		}
-	}
-	if (data->modes.recursive) {
-		//ft_printf("\n");//todo: this new line should only print if this was not the last dir
-	}
+	struct dir_content content = {
+		.sub_file_count = sub_file_count,
+		.sub_files = sub_files,
+		.max_file_size_in_dir=max_file_size_in_dir,
+	};
+	output_dir(data, content, path);
 
-	dyn_arr_free((void**)(&sub_files));
 }
 
-void handle_path(t_main *data, const char *path) {
+void filter_non_dirs(t_main *data, const char *path) {
 	struct stat stat;
 	if (lstat(path, &stat) < 0) {
 		// todo: error
@@ -165,36 +215,27 @@ void handle_path(t_main *data, const char *path) {
 	}
 	unsigned type_bits = stat.st_mode & S_IFMT;
 
-    //if (type_bits == S_IFSOCK) { //  0140000   socket
-	//}
-	//if (type_bits == S_IFLNK) { //symbolic link
-	//}
-	//if (type_bits == S_IFREG) { //regular file
-	//}
-	//if (type_bits == S_IFBLK) { //block device
-	//}
+	if (type_bits == S_IFDIR) { //directory
+		return;
+	} else {
+		size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
+		print_info(data, path, stat, max_file_size_in_dir);
+	}
+}
+
+void filter_dirs(t_main *data, const char *path) {
+	struct stat stat;
+	if (lstat(path, &stat) < 0) {
+		// todo: error
+		ft_fprintf(2, "Error with path: %s: %s\n", path, strerror(errno));
+		return ;
+	}
+	unsigned type_bits = stat.st_mode & S_IFMT;
+
 	if (type_bits == S_IFDIR) { //directory
 		handle_dir(data, path);
 	}
-	//if (type_bits == S_IFCHR) { //character device
-	//}
-	//if (type_bits == S_IFIFO) { //FIFO
-	//}
-	else {
-		size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
-		char *name = path;//todo: needs file name
-		print_info(data, name, stat, path, max_file_size_in_dir);
-	}
 
-	unsigned permisson_bits = stat.st_mode & 0777;
-
-mode_t    st_mode;        /* File type and mode */
-nlink_t   st_nlink;       /* Number of hard links */
-uid_t     st_uid;         /* User ID of owner */
-gid_t     st_gid;         /* Group ID of owner */
-off_t     st_size;        /* Total size, in bytes */
-blksize_t st_blksize;     /* Block size for filesystem I/O */
-blkcnt_t  st_blocks;      /* Number of 512B blocks allocated */
 }
 
 int main(int ac, char **av) {
@@ -205,10 +246,22 @@ int main(int ac, char **av) {
 		return init_ret;
 	}
 
-	//todo: first needs to handle files that are given as an argument, then dirs..
-	//would make sense to push them into 2 diffrent lists
+	// todo: need proper sorting
+	if (!data.modes.reverse) {
+		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths);
+	} else {
+		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths_reverse);
+	}
 
+	//todo: first needs to handle files that are given as an argument, then dirs..
+	//would make sense to push them into 2 diffrent lists.
 	int i =0;
+	while (i < data.path_count) {
+		filter_non_dirs(&data, data.paths[i]);
+		i++;
+	}
+
+	i =0;
 	while (i < data.path_count) {
 		// todo: super slow to sort all the time, better lists with sorted insert
 		// todo: needs time flag sorting
@@ -217,11 +270,9 @@ int main(int ac, char **av) {
 		} else {
 			ft_sort(data.paths + i, sizeof(char *), data.path_count - i, cmp_paths_reverse);
 		}
-		handle_path(&data, data.paths[i]);
-		if (++i < data.path_count) {
-			ft_printf("\n\n");
-		}
+		filter_dirs(&data, data.paths[i]);
+		i++;
 	}
-	cleanup_and_exit(&data, NULL, 0);
+	cleanup_and_exit(&data, NULL, data.exit_status);
 }
 

@@ -1,2 +1,7 @@
 obj
-libft
+out
+err
+ft_ls
+run_tests
+compile_commands.json
+out2

@@ -56,7 +56,7 @@ static t_modes hanle_double_dash_arg(t_main *data, const char *arg) {
 			return word_bit_patttern[i];
 		}
 	}
-	ft_fprintf(2, "error: unexpected argument '-%s' found\nUsage: ls [OPTION]... [FILE]...\n", arg);
+	ft_fprintf(2, "error: unexpected argument '%s' found\nUsage: ls [OPTION]... [FILE]...\n", arg);
 	cleanup_and_exit(data, NULL, 2);
 }
 
@@ -92,6 +92,8 @@ static t_modes args_type(t_main *data, const char *arg) {
 }
 
 int init(int ac, char **av, t_main *data) {
+	data->printed = false;
+	data->exit_status = 0;
 	data->paths = dyn_arr_init(sizeof(char *), 0);
 	if (!data->paths) {
 		cleanup_and_exit(data, strerror(errno), errno);
@@ -105,6 +107,10 @@ int init(int ac, char **av, t_main *data) {
 		data->modes.bits |= new_modes.bits;
 	
 		if (new_modes.bits == 0) { // current arg is a path
+			// todo: we need to look at every path
+			// if path is dir then append to paths
+			// else if path exists but is not dir needs to be handled first, but not here. first wrong args need to be fully found
+			// else if not found give error and continue after setting an exit status of 2
 			char *path = ft_strdup(av[i]);
 			if (!path || dyn_arr_add_save((void**)(&data->paths), (void*)(&path), data->path_count++)) {
 				cleanup_and_exit(data, strerror(errno), errno);

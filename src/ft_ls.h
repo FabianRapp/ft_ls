@@ -33,6 +33,8 @@ typedef struct s_main {
 	char **paths;
 	int path_count;
 	t_modes modes;
+	int exit_status; // used only for not hard faults
+	bool printed;
 } t_main;
 
 
