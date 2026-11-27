@@ -81,13 +81,13 @@ void print_info(const char *name, struct stat stats, t_modes modes, const char *
 	free(file_path);
 }
 
-void handle_dir(const char *path, t_modes modes, char ***paths, int *path_count) {
+void handle_dir(t_main *data, const char *path) {
 	DIR *dir = opendir(path);
 	if (dir == NULL) {
 		ft_fprintf(2, "ft_ls: cannot open directory '%s': %s\n", path, strerror(errno));
 		return ;
 	}
-	if (modes.recursive || *path_count > 1) {
+	if (data->modes.recursive || data->path_count > 1) {
 		ft_printf("%s:\n", path);
 	}
 	struct my_dir_ent* sub_files = (struct my_dir_ent*)dyn_arr_init(sizeof(struct my_dir_ent), 24);
@@ -101,7 +101,7 @@ void handle_dir(const char *path, t_modes modes, char ***paths, int *path_count)
 		 * might be smaller, which leads to segaults in dyn_arr_add_save. */
 		struct my_dir_ent local;
 		ft_memcpy(&local.dirent, content, content->d_reclen);
-		if (modes.Long || modes.time) {
+		if (data->modes.Long || data->modes.time) {
 			char *sub_file_path = get_sub_dir_path(path, local.dirent.d_name);
 			if (!sub_file_path) {
 				//todo: error etc..
@@ -118,36 +118,37 @@ void handle_dir(const char *path, t_modes modes, char ***paths, int *path_count)
 		}
 	}
 	closedir(dir);
-	if (modes.reverse && !modes.time) {
+	if (data->modes.reverse && !data->modes.time) {
 		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_reverse);
-	} else if (!modes.reverse && modes.time) {
+	} else if (!data->modes.reverse && data->modes.time) {
 		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_time);
-	} else if (modes.reverse && modes.time) {
+	} else if (data->modes.reverse && data->modes.time) {
 		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_time_reverse);
 	} else /*(!modes.reverse && !modes.time) */ {
 		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry);
 	}
 	for (int i = 0; i < sub_file_count; i++) {
 		struct my_dir_ent *content = sub_files + i;
-		if (content->dirent.d_name[0] == '.' && !modes.all) {
+		if (content->dirent.d_name[0] == '.' && !data->modes.all) {
 			continue ;
 		}
-		print_info(content->dirent.d_name, content->stats, modes, path, max_file_size_in_dir);
-		if (modes.recursive && content->dirent.d_type == DT_DIR
-			&& ft_strcmp(content->dirent.d_name, ".") && ft_strcmp(content->dirent.d_name, "..")) {
+		print_info(content->dirent.d_name, content->stats, data->modes, path, max_file_size_in_dir);
+		if (data->modes.recursive && content->dirent.d_type == DT_DIR
+			&& ft_strcmp(content->dirent.d_name, ".") && ft_strcmp(content->dirent.d_name, "..")
+		) {
 			char *rec_dir = get_sub_dir_path(path, content->dirent.d_name);
 			if (!rec_dir) {
 				//todo: error etc..
 				dyn_arr_free((void**)(&sub_files));
 				return ;
 			}
-			dyn_arr_add_save((void**)paths, (void*)(&rec_dir), (*path_count)++);
+			dyn_arr_add_save((void**)data->paths, (void*)(&rec_dir), data->path_count++);
 		}
 	}
 	dyn_arr_free((void**)(&sub_files));
 }
 
-void handle_path(const char *path, t_modes modes, char ***paths, int *path_count) {
+void handle_path(t_main *data, const char *path) {
 	struct stat stat;
 	if (lstat(path, &stat) < 0) {
 		// todo: error
@@ -165,7 +166,7 @@ void handle_path(const char *path, t_modes modes, char ***paths, int *path_count
 	if (type_bits == S_IFBLK) { //block device
 	}
 	if (type_bits == S_IFDIR) { //directory
-		handle_dir(path, modes, paths, path_count);
+		handle_dir(data, path);
 	}
 	if (type_bits == S_IFCHR) { //character device
 	}
@@ -201,7 +202,7 @@ int main(int ac, char **av) {
 		} else {
 			ft_sort(data.paths + i, sizeof(char *), data.path_count - i, cmp_paths_reverse);
 		}
-		handle_path(data.paths[i], data.modes, &data.paths, &data.path_count);
+		handle_path(&data, data.paths[i]);
 		if (++i < data.path_count) {
 			//ft_printf("\n\n");
 		}
