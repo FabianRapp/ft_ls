@@ -68,11 +68,11 @@ void print_link_target(const char *path) {
 void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, size_t max_file_size_in_dir) {
 	data->printed = true;
 	if (!data->modes.Long) {
-		if (S_ISLNK(stats.st_mode)) {
-			print_link_target(path);
-		} else {
+		//if (S_ISLNK(stats.st_mode)) {
+		//	print_link_target(path);
+		//} else {
 			ft_printf("%s\n", display_name);
-		}
+		//}
 		return ;
 	}
 
@@ -83,14 +83,15 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 	struct passwd *owner_data = getpwuid(stats.st_uid);
 	struct group *group_data = getgrgid(stats.st_gid);
 
-	ft_printf("%s %u %s %s %u",
-		mode_str,
-		stats.st_nlink,
-		owner_data->pw_name,
-		group_data->gr_name,
-		stats.st_size
-	);
-
+	if (owner_data && group_data) {
+		ft_printf("%s %u %s %s %u",
+			mode_str,
+			stats.st_nlink,
+			owner_data->pw_name,
+			group_data->gr_name,
+			stats.st_size
+		);
+	}
 
 	{ // time
 		char *last_modified = ctime((time_t *)(&stats.st_mtim));

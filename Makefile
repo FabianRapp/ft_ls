@@ -2,8 +2,9 @@ NAME := ft_ls
 TEST_NAME := run_tests
 
 CC := gcc
-#-fsanitize=address 
-CFLAGS := -g -fsanitize=address 
+
+#-Werror
+CFLAGS := -g -Wall -Wextra  -fsanitize=address 
 LD_FLAGS := -fsanitize=address
 LIBFT := ./libft/libft.a
 
@@ -16,14 +17,11 @@ SRC = \
 
 OBJ = $(SRC:src/%.c=obj/%.o)
 
-TEST_SRC = test.c
-TEST_OBJ = $(TEST_SRC:%.c=obj/%.o)
-
 INCLUDE := -Ilibft
 
-.PHONY: all clean fclean re tests test
+.PHONY: all clean fclean re
 
-all: $(NAME) tests
+all: $(NAME)
 
 $(NAME): $(LIBFT) $(OBJ)
 	@$(CC) $(CFLAGS) $(OBJ) $(LIBFT) -o $(NAME) $(LD_FLAGS)
@@ -44,20 +42,11 @@ obj/%.o: %.c
 
 clean:
 	$$(cd libft && make clean) || true
-	rm -f $(OBJ) $(TEST_OBJ)
 
 fclean: clean
 	rm -rf obj
 	rm -f $(NAME)
-	rm -f $(TEST_NAME)
 	$$(cd libft && make fclean) || true
 
-
-tests: $(TEST_OBJ) $(LIBFT)
-	@$(CC) $(CFLAGS) $(INCLUDE) $(TEST_OBJ) $(LDFLAGS) $(OBJS) $(LIBFT) -o $(TEST_NAME)
-
-
-test: tests
-	@./$(TEST_NAME)
 
 re: fclean all

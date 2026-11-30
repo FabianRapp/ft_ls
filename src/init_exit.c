@@ -51,7 +51,7 @@ static t_modes hanle_double_dash_arg(t_main *data, const char *arg) {
 			.time=0,
 		},
 	};
-	for (int i = 0; i < sizeof word_flags / sizeof word_flags[0]; i++) {
+	for (size_t i = 0; i < sizeof word_flags / sizeof word_flags[0]; i++) {
 		if (!ft_strcmp(arg, word_flags[i])) {
 			return word_bit_patttern[i];
 		}

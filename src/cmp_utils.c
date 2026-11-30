@@ -19,10 +19,8 @@ bool cmp_paths_time(const void *a, const void *b) {
 	char *a_path = *(char **)a;
 	char *b_path = *(char **)b;
 
-	int stat_ret;
-
-	stat_ret = stat(a_path, &stat_a);
-	stat_ret = stat(b_path, &stat_b);
+	lstat(a_path, &stat_a);
+	lstat(b_path, &stat_b);
 
 	if (stat_a.st_mtim.tv_sec == stat_b.st_mtim.tv_sec) {
 		if (stat_a.st_mtim.tv_nsec == stat_b.st_mtim.tv_nsec) {
@@ -39,10 +37,8 @@ bool cmp_paths_time_reverse(const void *a, const void *b) {
 	char *a_path = *(char **)a;
 	char *b_path = *(char **)b;
 
-	int stat_ret;
-
-	stat_ret = stat(a_path, &stat_a);
-	stat_ret = stat(b_path, &stat_b);
+	stat(a_path, &stat_a);
+	stat(b_path, &stat_b);
 
 	if (stat_a.st_mtim.tv_sec == stat_b.st_mtim.tv_sec) {
 		if (stat_a.st_mtim.tv_nsec == stat_b.st_mtim.tv_nsec) {

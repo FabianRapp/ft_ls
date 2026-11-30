@@ -51,8 +51,9 @@ void output_dir(t_main *data, struct dir_content content, const char *path) {
 		}
 		print_info(data, file_path, item->dirent.d_name, item->stats, content.max_file_size_in_dir);
 		free(file_path);
+			//&& item->dirent.d_type == DT_DIR
 		bool dir_should_be_added_recursivly = data->modes.recursive
-			&& item->dirent.d_type == DT_DIR
+			&& S_ISDIR(item->stats.st_mode)
 			&& ft_strcmp(item->dirent.d_name, ".")
 			&& ft_strcmp(item->dirent.d_name, "..");
 		if (dir_should_be_added_recursivly) {
@@ -105,11 +106,14 @@ void handle_dir(t_main *data, const char *path) {
 				//todo: error etc..
 				return;
 			}
-			assert(lstat(sub_file_path, &local.stats) == 0);
+			if (lstat(sub_file_path, &local.stats) != 0) {
+				//todo: err handling
+			}
 			free(sub_file_path);
 		}
 
 		if (dyn_arr_add_save((void**)(&sub_files), (void*)(&local), sub_file_count++)) {
+
 			ft_fprintf(2, "Malloc Error\n");
 			closedir(dir);
 			return ;
@@ -142,6 +146,7 @@ void filter_non_dirs(t_main *data, const char *path) {
 
 	if (type_bits == S_IFDIR) { //directory
 		return;
+		//todo: if is link and target of the link is a dir
 	} else {
 		size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
 		print_info(data, path, path, stat, max_file_size_in_dir);
@@ -162,7 +167,7 @@ void filter_dirs(t_main *data, const char *path) {
 }
 
 int main(int ac, char **av) {
-	t_main data = {.paths = NULL, .path_count = 0, .modes = {0}};
+	t_main data = {.paths = NULL, .path_count = 0, .modes = {0}, .exit_status=0,.printed=false};
 
 	int init_ret = init(ac, av, &data);
 	if (init_ret) {
