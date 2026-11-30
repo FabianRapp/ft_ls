@@ -21,13 +21,12 @@ TEST_OBJ = $(TEST_SRC:%.c=obj/%.o)
 
 INCLUDE := -Ilibft
 
-.PHONY: clean fclean re tests test
+.PHONY: all clean fclean re tests test
 
 all: $(NAME) tests
 
-$(NAME): $(OBJ) $(LIBFT)
+$(NAME): $(LIBFT) $(OBJ)
 	@$(CC) $(CFLAGS) $(OBJ) $(LIBFT) -o $(NAME) $(LD_FLAGS)
-
 
 $(LIBFT):
 	@test -d libft || git clone https://github.com/FabianRapp/libft.git
@@ -44,14 +43,14 @@ obj/%.o: %.c
 	@$(CC) $(INCLUDE) $(CFLAGS) -c $< -o $@
 
 clean:
-	cd libft && make clean
+	$$(cd libft && make clean) || true
 	rm -f $(OBJ) $(TEST_OBJ)
 
 fclean: clean
 	rm -rf obj
 	rm -f $(NAME)
 	rm -f $(TEST_NAME)
-	cd libft && make fclean
+	$$(cd libft && make fclean) || true
 
 
 tests: $(TEST_OBJ) $(LIBFT)
