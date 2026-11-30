@@ -50,7 +50,7 @@ int output_dir(t_main *data, struct dir_content *content, const char *path) {
 			data->exit_status = errno;
 			return -1;
 		}
-		print_info(data, file_path, item->dirent.d_name, item->stats, content->max_entry_size);
+		print_info(data, file_path, item->dirent.d_name, item->stats, &content->widths);
 		free(file_path);
 		bool dir_should_be_added_recursivly = data->modes.recursive
 			&& S_ISDIR(item->stats.st_mode)
@@ -112,7 +112,7 @@ int handle_dir(t_main *data, const char *path) {
 
 	size_t blocks_used_by_dir = 0;
 
-	long int max_entry_size = 0;
+	struct col_widths widths = {0};
 
 	for (struct dirent *content = readdir(dir); content != NULL; content = readdir(dir)) {
 		if (content->d_name[0] == '.' && !data->modes.all) {
@@ -140,7 +140,7 @@ int handle_dir(t_main *data, const char *path) {
 				free(sub_file_path);
 				continue ;
 			}
-			max_entry_size = local.stats.st_size > max_entry_size ? local.stats.st_size : max_entry_size;
+			update_widths(&widths, &local.stats);
 
 			blocks_used_by_dir += local.stats.st_blocks;
 			free(sub_file_path);
@@ -157,7 +157,7 @@ int handle_dir(t_main *data, const char *path) {
 	closedir(dir);
 
 	struct dir_content content = {
-		.max_entry_size = max_entry_size,
+		.widths = widths,
 		.sub_file_count = sub_file_count,
 		.sub_files = sub_files,
 	};
@@ -187,8 +187,8 @@ bool treat_as_directory(t_main *data, struct stat stats, const char *path) {
 	return false;
 }
 
-// gives errors on arguemts and collects max size of argument files
-void first_pass(t_main *data, const char *path, long int *max_entry_size) {
+// gives errors on arguemts and collects the column widths of argument files
+void first_pass(t_main *data, const char *path, struct col_widths *widths) {
 	struct stat stats;
 
 	if (lstat(path, &stats) < 0) {
@@ -199,12 +199,10 @@ void first_pass(t_main *data, const char *path, long int *max_entry_size) {
 	if (treat_as_directory(data, stats, path)) {
 		return ;
 	}
-	if (stats.st_size > *max_entry_size) {
-		*max_entry_size = stats.st_size;
-	}
+	update_widths(widths, &stats);
 }
 
-void filter_non_dirs(t_main *data, const char *path, long int max_entry_size) {
+void filter_non_dirs(t_main *data, const char *path, const struct col_widths *widths) {
 	struct stat stats;
 
 	if (lstat(path, &stats) < 0) {
@@ -214,7 +212,7 @@ void filter_non_dirs(t_main *data, const char *path, long int max_entry_size) {
 		return ;
 	}
 
-	print_info(data, path, path, stats, max_entry_size);
+	print_info(data, path, path, stats, widths);
 }
 
 // returns non 0 on fatal error
@@ -248,15 +246,15 @@ int main(int ac, char **av) {
 	}
 
 	//todo: inefficient
-	long int max_entry_size = 0;
+	struct col_widths widths = {0};
 	int i =0;
 	while (i < data.path_count) {
-		first_pass(&data, data.paths[i], &max_entry_size);
+		first_pass(&data, data.paths[i], &widths);
 		i++;
 	}
 	i = 0;
 	while (i < data.path_count) {
-		filter_non_dirs(&data, data.paths[i], max_entry_size);
+		filter_non_dirs(&data, data.paths[i], &widths);
 		i++;
 	}
 

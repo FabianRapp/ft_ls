@@ -68,9 +68,9 @@ static inline void fill_mode_str(struct stat stats, char mode_str[11]) {
 
 // returns non 0 on soft error
 int print_link_target(const char *path) {
-	static char buf[1024 + 4 + 1] = " -> ";
+	static char buf[PATH_MAX + 4 + 1] = " -> ";
 
-	ssize_t readlink_ret = readlink(path, buf + 4, 1024);
+	ssize_t readlink_ret = readlink(path, buf + 4, PATH_MAX);
 	if (readlink_ret < 0) {
 		write(1, "\n", 1);
 		ft_fprintf(2, "ft_ls: cannot open file '%s': %s\n", path, strerror(errno));
@@ -80,14 +80,34 @@ int print_link_target(const char *path) {
 	return 0;
 }
 
-static inline void print_size(char mode_str[12], struct stat stats) {
+static int digit_count(unsigned long long nb) {
+	int count = 1;
+
+	while (nb >= 10) {
+		nb /= 10;
+		count++;
+	}
+	return count;
+}
+
+static void put_padding(int count) {
+	static const char padding[] = "                                ";
+
+	while (count > 0) {
+		int chunk = count > (int)sizeof(padding) - 1 ? (int)sizeof(padding) - 1 : count;
+		write(1, padding, chunk);
+		count -= chunk;
+	}
+}
+
+static inline void print_size(char mode_str[12], struct stat stats, const struct col_widths *widths) {
 	if (mode_str[0] == 'b' || mode_str[0] == 'c') {
 		uint64_t dev = stats.st_rdev;
 		uint64_t major_id = ((dev >> 32) & 0xfffff000) | ((dev >> 8) & 0xfff);
 		uint64_t minor_id = ((dev >> 12) & 0xffffff00) | (dev & 0xff);
 		ft_printf("%llu, %llu", (unsigned long long)major_id, (unsigned long long)minor_id);
 	} else {
-
+		put_padding(widths->size - digit_count(stats.st_size));
 		ft_printf("%llu", (unsigned long long)stats.st_size);
 	}
 }
@@ -116,7 +136,15 @@ static inline void print_time(struct stat stats) {
 	write(1, last_modified, time_len);
 }
 
-void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, long int max_entry_size) {
+void update_widths(struct col_widths *widths, const struct stat *stats) {
+	int size_width = digit_count(stats->st_size);
+
+	if (size_width > widths->size) {
+		widths->size = size_width;
+	}
+}
+
+void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, const struct col_widths *widths) {
 	data->printed = true;
 	if (!data->modes.Long) {
 		ft_printf("%s\n", display_name);
@@ -143,7 +171,7 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 	else
 		ft_printf("%u ", stats.st_gid);
 
-	print_size(mode_str, stats);
+	print_size(mode_str, stats, widths);
 
 	print_time(stats);
 
