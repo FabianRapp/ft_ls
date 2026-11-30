@@ -18,6 +18,8 @@ static inline char get_file_type(struct stat stats) {
 		return 'b';
 	} else if (S_ISFIFO(stats.st_mode)) {
 		return 'p'; // pipe
+	} else if (S_ISSOCK(stats.st_mode)) {
+		return 's';
 	} else {
 		// lstat returns something that does not make sense
 		return '-';
@@ -89,6 +91,30 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 			stats.st_nlink,
 			owner_data->pw_name,
 			group_data->gr_name,
+			stats.st_size
+		);
+	} else if (owner_data) {
+		ft_printf("%s %u %s %u %u",
+			mode_str,
+			stats.st_nlink,
+			owner_data->pw_name,
+			stats.st_gid,
+			stats.st_size
+		);
+	} else if (group_data) {
+		ft_printf("%s %u %u %s %u",
+			mode_str,
+			stats.st_nlink,
+			stats.st_uid,
+			group_data->gr_name,
+			stats.st_size
+		);
+	} else {
+		ft_printf("%s %u %u %u %u",
+			mode_str,
+			stats.st_nlink,
+			stats.st_uid,
+			stats.st_gid,
 			stats.st_size
 		);
 	}

@@ -32,6 +32,7 @@ static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_
 
 
 void output_dir(t_main *data, struct dir_content content, const char *path) {
+	ft_printf("total %d\n", content.sub_file_count);
 	if (!content.sub_file_count) {
 		return ;
 	}
@@ -100,7 +101,7 @@ void handle_dir(t_main *data, const char *path) {
 		 * might be smaller, which leads to segaults in dyn_arr_add_save. */
 		struct my_dir_ent local;
 		ft_memcpy(&local.dirent, content, content->d_reclen);
-		if (data->modes.Long || data->modes.time) {
+		if (data->modes.Long || data->modes.time || data->modes.recursive) {
 			char *sub_file_path = get_sub_path(path, local.dirent.d_name);
 			if (!sub_file_path) {
 				//todo: error etc..
@@ -129,10 +130,11 @@ void handle_dir(t_main *data, const char *path) {
 	output_dir(data, content, path);
 }
 
-void filter_non_existing(const char *path) {
+void filter_non_existing(t_main *data, const char *path) {
 	struct stat stat;
 	if (lstat(path, &stat) < 0) {
 		ft_fprintf(2, "ft_ls: cannot access '%s': %s\n", path, strerror(errno));
+		data->exit_status = 2;
 		return ;
 	}
 }
@@ -188,7 +190,7 @@ int main(int ac, char **av) {
 	// the lstat result should be cached and not retrieved in each of the 3 filter calls
 	int i =0;
 	while (i < data.path_count) {
-		filter_non_existing(data.paths[i]);
+		filter_non_existing(&data, data.paths[i]);
 		i++;
 	}
 

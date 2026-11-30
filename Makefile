@@ -41,12 +41,12 @@ obj/%.o: %.c
 	@$(CC) $(INCLUDE) $(CFLAGS) -c $< -o $@
 
 clean:
-	$$(cd libft && make clean) || true
+	(cd libft && make clean) || true
 
 fclean: clean
 	rm -rf obj
 	rm -f $(NAME)
-	$$(cd libft && make fclean) || true
+	(cd libft && make fclean) || true
 
 
 re: fclean all
