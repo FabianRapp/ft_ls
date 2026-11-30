@@ -143,11 +143,17 @@ void handle_dir(t_main *data, const char *path) {
 
 }
 
+void filter_non_existing(const char *path) {
+	struct stat stat;
+	if (lstat(path, &stat) < 0) {
+		ft_fprintf(2, "Error with path: %s: %s\n", path, strerror(errno));
+		return ;
+	}
+}
+
 void filter_non_dirs(t_main *data, const char *path) {
 	struct stat stat;
 	if (lstat(path, &stat) < 0) {
-		// todo: error
-		ft_fprintf(2, "Error with path: %s: %s\n", path, strerror(errno));
 		return ;
 	}
 	unsigned type_bits = stat.st_mode & S_IFMT;
@@ -163,8 +169,6 @@ void filter_non_dirs(t_main *data, const char *path) {
 void filter_dirs(t_main *data, const char *path) {
 	struct stat stat;
 	if (lstat(path, &stat) < 0) {
-		// todo: error
-		ft_fprintf(2, "Error with path: %s: %s\n", path, strerror(errno));
 		return ;
 	}
 	unsigned type_bits = stat.st_mode & S_IFMT;
@@ -193,9 +197,15 @@ int main(int ac, char **av) {
 		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths);
 	}
 
-	//todo: first needs to handle files that are given as an argument, then dirs..
-	//would make sense to push them into 2 diffrent lists.
+	//todo: inefficient:
+	// the lstat result should be cached and not retrieved in each of the 3 filter calls
 	int i =0;
+	while (i < data.path_count) {
+		filter_non_existing(data.paths[i]);
+		i++;
+	}
+
+	i =0;
 	while (i < data.path_count) {
 		filter_non_dirs(&data, data.paths[i]);
 		i++;
