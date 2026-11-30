@@ -2,6 +2,8 @@
 #include <time.h>
 #include <pwd.h>
 #include <grp.h>
+#include <sys/xattr.h>
+
 
 static inline char get_file_type(struct stat stats) {
 	if (S_ISREG(stats.st_mode)) {
@@ -47,24 +49,29 @@ static inline void fill_mode_str(struct stat stats, char mode_str[11]) {
 	FILL_MODE_BIT(stats.st_mode, S_IWOTH, mode_str[8], 'w');
 	FILL_MODE_BIT(stats.st_mode, S_IXOTH, mode_str[9], 'x');
 
-	mode_str[10] = 0;
+	mode_str[10] = 0; // might be overwritten for ACL (bonus)
+	mode_str[11] = 0;
+}
+
+void print_link_target(const char *path) {
+	static char buf[1024 + 4 + 1] = " -> ";
+
+	ssize_t readlink_ret = readlink(path, buf + 4, 1024);
+	if (readlink_ret < 0) {
+		return ;
+	}
+	write(1, buf, 4 + readlink_ret);
 }
 
 //todo: long format
 //todo: needs to take max size of the files in the dir
-void print_info(t_main *data, const char *name, struct stat stats, size_t max_file_size_in_dir) {
+void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, size_t max_file_size_in_dir) {
 	data->printed = true;
 	if (!data->modes.Long) {
 		if (S_ISLNK(stats.st_mode)) {
-			char *buf = malloc(stats.st_size + 1);
-			if (!buf) {
-				//...
-			}
-			//todo: needs path
-			//readlink(, buf, stats.st_size + 1);
-			free(buf);
+			print_link_target(path);
 		} else {
-			ft_printf("%s\n", name);
+			ft_printf("%s\n", display_name);
 		}
 		return ;
 	}
@@ -74,18 +81,12 @@ void print_info(t_main *data, const char *name, struct stat stats, size_t max_fi
 	//	return ;
 	//}
 
-	char mode_str[11];
+	char mode_str[12];
 
 	fill_mode_str(stats, mode_str);
 
 	struct passwd *owner_data = getpwuid(stats.st_uid);
 	struct group *group_data = getgrgid(stats.st_gid);
-	
-
-
-	stats.st_uid;// user id
-	stats.st_gid;//group id
-	stats.st_mode; // file type and mode
 
 	ft_printf("%s %u %s %s %u",
 		mode_str,
@@ -106,12 +107,11 @@ void print_info(t_main *data, const char *name, struct stat stats, size_t max_fi
 		write(1, last_modified, time_len);
 	}
 
-	ft_printf(" %s", name);
+	ft_printf(" %s", display_name);
 
 	if (S_ISLNK(stats.st_mode)) {
-		char *link_target_str = "placeholder_link_target";
-		ft_printf(" -> %s", link_target_str);
+		print_link_target(path);
 	}
-	ft_printf("\n");
+	write(1, "\n", 1);
 	//free(file_path);
 }

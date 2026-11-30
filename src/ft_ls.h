@@ -62,6 +62,9 @@ int init(int ac, char **av, t_main *data);
 [[noreturn]]void cleanup_and_exit(t_main *data, char *reason, int status);
 
 // print_info.c
-void print_info(t_main *data, const char *name, struct stat stats, size_t max_file_size_in_dir);
+void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, size_t max_file_size_in_dir);
+
+// utils.c
+char *get_sub_path(const char *path, const char *sub_name);
 
 #endif

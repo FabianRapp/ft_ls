@@ -12,7 +12,8 @@ SRC = \
 	src/cmp_utils.c \
 	src/to_str_utils.c \
 	src/init_exit.c \
-	src/print_info.c
+	src/print_info.c \
+	src/utils.c
 
 OBJ = $(SRC:src/%.c=obj/%.o)
 

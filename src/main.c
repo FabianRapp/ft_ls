@@ -23,27 +23,6 @@
 
 void handle_dir(t_main *data, const char *path);
 
-char *get_sub_dir_path(const char *path, const char *sub_name) {
-	char *sub_dir;
-	int path_len = ft_strlen(path);
-	if (path[path_len - 1] == '/') {
-		sub_dir = ft_strjoin(path, sub_name);
-	} else {
-		char *tmp = ft_strjoin(path, "/");
-		if (!tmp) {
-			ft_fprintf(2, "Malloc error\n");
-			return NULL;
-		}
-		sub_dir = ft_strjoin(tmp, sub_name);
-		free(tmp);
-	}
-	if (!sub_dir) {
-		ft_fprintf(2, "Malloc error\n");
-		return NULL;
-	}
-	return sub_dir;
-}
-
 static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_count) {
 	if (data->modes.reverse && !data->modes.time) {
 		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_reverse);
@@ -74,7 +53,12 @@ void output_dir(t_main *data, struct dir_content content, const char *path) {
 		if (item->dirent.d_name[0] == '.' && !data->modes.all) {
 			continue ;
 		}
-		print_info(data, item->dirent.d_name, item->stats, content.max_file_size_in_dir);
+		char *file_path = get_sub_path(path, item->dirent.d_name);
+		if (!file_path) {
+			//todo: error
+		}
+		print_info(data, file_path, item->dirent.d_name, item->stats, content.max_file_size_in_dir);
+		free(file_path);
 		bool dir_should_be_added_recursivly = data->modes.recursive
 			&& item->dirent.d_type == DT_DIR
 			&& ft_strcmp(item->dirent.d_name, ".")
@@ -100,7 +84,7 @@ void output_dir(t_main *data, struct dir_content content, const char *path) {
 
 	for (int i = 0; i < recursisive_dir_count; i++) {
 		struct my_dir_ent *item = content.sub_files + i;
-		char *rec_dir = get_sub_dir_path(path, item->dirent.d_name);
+		char *rec_dir = get_sub_path(path, item->dirent.d_name);
 		handle_dir(data, rec_dir);
 		free(rec_dir);
 	}
@@ -133,7 +117,7 @@ void handle_dir(t_main *data, const char *path) {
 		struct my_dir_ent local;
 		ft_memcpy(&local.dirent, content, content->d_reclen);
 		if (data->modes.Long || data->modes.time) {
-			char *sub_file_path = get_sub_dir_path(path, local.dirent.d_name);
+			char *sub_file_path = get_sub_path(path, local.dirent.d_name);
 			if (!sub_file_path) {
 				//todo: error etc..
 				return;
@@ -172,7 +156,7 @@ void filter_non_dirs(t_main *data, const char *path) {
 		return;
 	} else {
 		size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
-		print_info(data, path, stat, max_file_size_in_dir);
+		print_info(data, path, path, stat, max_file_size_in_dir);
 	}
 }
 
