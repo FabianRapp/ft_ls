@@ -10,7 +10,6 @@ LIBFT := ./libft/libft.a
 SRC = \
 	src/main.c \
 	src/cmp_utils.c \
-	src/to_str_utils.c \
 	src/init_exit.c \
 	src/print_info.c \
 	src/utils.c

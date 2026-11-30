@@ -54,6 +54,7 @@ static inline void fill_mode_str(struct stat stats, char mode_str[11]) {
 }
 
 void print_link_target(const char *path) {
+	//todo: is a static buffer size like this fine?
 	static char buf[1024 + 4 + 1] = " -> ";
 
 	ssize_t readlink_ret = readlink(path, buf + 4, 1024);
@@ -63,8 +64,7 @@ void print_link_target(const char *path) {
 	write(1, buf, 4 + readlink_ret);
 }
 
-//todo: long format
-//todo: needs to take max size of the files in the dir
+//todo: needs to take max size of the files in the dir if i want the formatting to be good
 void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, size_t max_file_size_in_dir) {
 	data->printed = true;
 	if (!data->modes.Long) {
@@ -75,11 +75,6 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 		}
 		return ;
 	}
-	//char *file_path = get_sub_dir_path(path, name); // todo: this was allready allocted and freed before, could be only alloced before
-	//if (!file_path) {
-	//	//todo: error etc..
-	//	return ;
-	//}
 
 	char mode_str[12];
 
@@ -113,5 +108,4 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 		print_link_target(path);
 	}
 	write(1, "\n", 1);
-	//free(file_path);
 }

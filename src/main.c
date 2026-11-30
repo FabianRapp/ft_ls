@@ -11,14 +11,9 @@
 
 /*
  * todo:
- * [ ] Malloc checks for dyn_arr ops
- * [ ] LONG
- * [ ] multiple flags in 1 args
+ * [ ] Malloc checks
+ * [ ] figure out recursive error handling
  * [ ] Generell error handling ..
- * [ ] sofar tested with terminal ls. piped ls is diffrent output
- * [ ] file args are not printed
- * [~] TIME sorting
- * [x] line splitting for multiple input paths, currently only for -R
 */
 
 void handle_dir(t_main *data, const char *path);
@@ -36,9 +31,6 @@ static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_
 }
 
 
-void rad_dir() {
-}
-
 void output_dir(t_main *data, struct dir_content content, const char *path) {
 	if (!content.sub_file_count) {
 		return ;
@@ -55,7 +47,7 @@ void output_dir(t_main *data, struct dir_content content, const char *path) {
 		}
 		char *file_path = get_sub_path(path, item->dirent.d_name);
 		if (!file_path) {
-			//todo: error
+			//todo: error: recursivly cleanup and then exit
 		}
 		print_info(data, file_path, item->dirent.d_name, item->stats, content.max_file_size_in_dir);
 		free(file_path);
@@ -64,27 +56,18 @@ void output_dir(t_main *data, struct dir_content content, const char *path) {
 			&& ft_strcmp(item->dirent.d_name, ".")
 			&& ft_strcmp(item->dirent.d_name, "..");
 		if (dir_should_be_added_recursivly) {
-			//char *rec_dir = get_sub_dir_path(path, item->dirent.d_name);
-			//if (!rec_dir) {
-			//	dyn_arr_free((void**)(&content.sub_files));
-			//	cleanup_and_exit(data, strerror(errno), errno);
-			//}
 			if (i != recursisive_dir_count) {
 				dyn_arr_add_save((void**)&content.sub_files, item,recursisive_dir_count++);
 			} else {
 				recursisive_dir_count++;
 			}
-			//if (dyn_arr_add_save((void**)&data->paths, (void*)(&rec_dir), data->path_count++)) {
-			//	free(rec_dir);
-			//	dyn_arr_free((void**)(&content.sub_files));
-			//	cleanup_and_exit(data, strerror(errno), errno);
-			//}
 		}
 	}
 
 	for (int i = 0; i < recursisive_dir_count; i++) {
 		struct my_dir_ent *item = content.sub_files + i;
 		char *rec_dir = get_sub_path(path, item->dirent.d_name);
+		//todo: malloc err
 		handle_dir(data, rec_dir);
 		free(rec_dir);
 	}
@@ -140,7 +123,6 @@ void handle_dir(t_main *data, const char *path) {
 		.max_file_size_in_dir=max_file_size_in_dir,
 	};
 	output_dir(data, content, path);
-
 }
 
 void filter_non_existing(const char *path) {
