@@ -228,7 +228,7 @@ int filter_dirs(t_main *data, const char *path) {
 }
 
 int main(int ac, char **av) {
-	t_main data = {.paths = NULL, .path_count = 0, .modes = {0}, .exit_status=0,.printed=false};
+	t_main data = {.paths = NULL, .path_count = 0, .modes = {{0}}, .exit_status=0,.printed=false};
 
 	int init_ret = init(ac, av, &data);
 	if (init_ret) {

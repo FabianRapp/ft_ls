@@ -3,8 +3,7 @@ TEST_NAME := run_tests
 
 CC := gcc
 
-#-Werror
-CFLAGS := -g -Wall -Wextra  -fsanitize=address 
+CFLAGS := -g -Wall -Wextra -Werror -fsanitize=address 
 LD_FLAGS := -fsanitize=address
 LIBFT := ./libft/libft.a
 
