@@ -31,18 +31,20 @@ static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_
 }
 
 
-void output_dir(t_main *data, struct dir_content content, const char *path) {
-	ft_printf("total %d\n", content.sub_file_count);
-	if (!content.sub_file_count) {
+void output_dir(t_main *data, struct dir_content *content, const char *path) {
+	//if (data->modes.Long) {
+		ft_printf("total %d\n", content->sub_file_count);
+	//}
+	if (!content->sub_file_count) {
 		return ;
 	}
 	data->printed = true;
-	apply_sort(data, content.sub_files, content.sub_file_count);
+	apply_sort(data, content->sub_files, content->sub_file_count);
 
 	int recursisive_dir_count = 0;
 
-	for (int i = 0; i < content.sub_file_count; i++) {
-		struct my_dir_ent *item = content.sub_files + i;
+	for (int i = 0; i < content->sub_file_count; i++) {
+		struct my_dir_ent *item = content->sub_files + i;
 		if (item->dirent.d_name[0] == '.' && !data->modes.all) {
 			continue ;
 		}
@@ -50,7 +52,7 @@ void output_dir(t_main *data, struct dir_content content, const char *path) {
 		if (!file_path) {
 			//todo: error: recursivly cleanup and then exit
 		}
-		print_info(data, file_path, item->dirent.d_name, item->stats, content.max_file_size_in_dir);
+		print_info(data, file_path, item->dirent.d_name, item->stats, content->max_file_size_in_dir);
 		free(file_path);
 			//&& item->dirent.d_type == DT_DIR
 		bool dir_should_be_added_recursivly = data->modes.recursive
@@ -59,7 +61,7 @@ void output_dir(t_main *data, struct dir_content content, const char *path) {
 			&& ft_strcmp(item->dirent.d_name, "..");
 		if (dir_should_be_added_recursivly) {
 			if (i != recursisive_dir_count) {
-				dyn_arr_add_save((void**)&content.sub_files, item,recursisive_dir_count++);
+				dyn_arr_add_save((void**)&content->sub_files, item,recursisive_dir_count++);
 			} else {
 				recursisive_dir_count++;
 			}
@@ -67,14 +69,12 @@ void output_dir(t_main *data, struct dir_content content, const char *path) {
 	}
 
 	for (int i = 0; i < recursisive_dir_count; i++) {
-		struct my_dir_ent *item = content.sub_files + i;
+		struct my_dir_ent *item = content->sub_files + i;
 		char *rec_dir = get_sub_path(path, item->dirent.d_name);
 		//todo: malloc err
 		handle_dir(data, rec_dir);
 		free(rec_dir);
 	}
-
-	dyn_arr_free((void**)(&content.sub_files));
 }
 
 // todo: extract a handle file function
@@ -95,6 +95,10 @@ void handle_dir(t_main *data, const char *path) {
 	int sub_file_count = 0;
 	size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
 	for (struct dirent *content = readdir(dir); content != NULL; content = readdir(dir)) {
+		if (content->d_name[0] == '.' && !data->modes.all) {
+			continue;
+		}
+		//ft_fprintf(2, "dir content: %s\n", content->d_name);
 
 		/*Even though struct dirent is of a certain sice, it is not guaranteed
 		 * that the full struct is allocated. For short file names the allocation
@@ -127,7 +131,8 @@ void handle_dir(t_main *data, const char *path) {
 		.sub_files = sub_files,
 		.max_file_size_in_dir=max_file_size_in_dir,
 	};
-	output_dir(data, content, path);
+	output_dir(data, &content, path);
+	dyn_arr_free((void**)(&content.sub_files));
 }
 
 void filter_non_existing(t_main *data, const char *path) {

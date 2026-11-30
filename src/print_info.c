@@ -3,6 +3,7 @@
 #include <pwd.h>
 #include <grp.h>
 #include <sys/xattr.h>
+#include <sys/sysmacros.h>
 
 
 static inline char get_file_type(struct stat stats) {
@@ -85,38 +86,23 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 	struct passwd *owner_data = getpwuid(stats.st_uid);
 	struct group *group_data = getgrgid(stats.st_gid);
 
-	if (owner_data && group_data) {
-		ft_printf("%s %u %s %s %u",
-			mode_str,
-			stats.st_nlink,
-			owner_data->pw_name,
-			group_data->gr_name,
-			stats.st_size
-		);
-	} else if (owner_data) {
-		ft_printf("%s %u %s %u %u",
-			mode_str,
-			stats.st_nlink,
-			owner_data->pw_name,
-			stats.st_gid,
-			stats.st_size
-		);
-	} else if (group_data) {
-		ft_printf("%s %u %u %s %u",
-			mode_str,
-			stats.st_nlink,
-			stats.st_uid,
-			group_data->gr_name,
-			stats.st_size
-		);
+	ft_printf("%s ", mode_str);
+	ft_printf("%u ", stats.st_nlink);
+
+	if (owner_data)
+		ft_printf("%s ", owner_data->pw_name);
+	else
+		ft_printf("%u ", stats.st_uid);
+
+	if (group_data)
+		ft_printf("%s ", group_data->gr_name);
+	else
+		ft_printf("%u ", stats.st_gid);
+
+	if (mode_str[0] == 'b' || mode_str[0] == 'c') {
+		ft_printf("%u, %u", major(stats.st_rdev), minor(stats.st_rdev));
 	} else {
-		ft_printf("%s %u %u %u %u",
-			mode_str,
-			stats.st_nlink,
-			stats.st_uid,
-			stats.st_gid,
-			stats.st_size
-		);
+		ft_printf("%u", stats.st_size);
 	}
 
 	{ // time
