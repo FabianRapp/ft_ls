@@ -3,7 +3,6 @@
 #include <pwd.h>
 #include <grp.h>
 #include <sys/xattr.h>
-#include <sys/sysmacros.h>
 
 
 static inline char get_file_type(struct stat stats) {
@@ -77,6 +76,17 @@ void print_link_target(const char *path) {
 	write(1, buf, 4 + readlink_ret);
 }
 
+static inline void print_size(char mode_str[12], struct stat stats) {
+	if (mode_str[0] == 'b' || mode_str[0] == 'c') {
+		uint64_t dev = stats.st_rdev;
+		uint64_t major_id = ((dev >> 32) & 0xfffff000) | ((dev >> 8) & 0xfff);
+		uint64_t minor_id = ((dev >> 12) & 0xffffff00) | (dev & 0xff);
+		ft_printf("%u, %u", major_id, minor_id);
+	} else {
+		ft_printf("%u", stats.st_size);
+	}
+}
+
 //todo: needs to take max size of the files in the dir if i want the formatting to be good
 void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, size_t max_file_size_in_dir) {
 	data->printed = true;
@@ -109,11 +119,7 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 	else
 		ft_printf("%u ", stats.st_gid);
 
-	if (mode_str[0] == 'b' || mode_str[0] == 'c') {
-		ft_printf("%u, %u", major(stats.st_rdev), minor(stats.st_rdev));
-	} else {
-		ft_printf("%u", stats.st_size);
-	}
+	print_size(mode_str, stats);
 
 	{ // time
 		char *last_modified = ctime((time_t *)(&stats.st_mtim));
