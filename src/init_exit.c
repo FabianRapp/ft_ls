@@ -121,9 +121,11 @@ int init(int ac, char **av, t_main *data) {
 			// else if path exists but is not dir needs to be handled first, but not here. first wrong args need to be fully found
 			// else if not found give error and continue after setting an exit status of 2
 			char *path = ft_strdup(av[i]);
-			if (!path || dyn_arr_add_save((void**)(&data->paths), (void*)(&path), data->path_count++)) {
+			if (!path || dyn_arr_add_save((void**)(&data->paths), (void*)(&path), data->path_count)) {
+				free(path);
 				cleanup_and_exit(data, strerror(errno), errno);
 			}
+			data->path_count++;
 		}
 	}
 
@@ -131,9 +133,11 @@ int init(int ac, char **av, t_main *data) {
 	
 	if (data->path_count == 0) {
 		char *cur_dir = ft_strdup(".");
-		if (!cur_dir || dyn_arr_add_save((void**)(&data->paths), (void*)(&cur_dir), data->path_count++)) {
+		if (!cur_dir || dyn_arr_add_save((void**)(&data->paths), (void*)(&cur_dir), data->path_count)) {
+			free(cur_dir);
 			cleanup_and_exit(data, strerror(errno), errno);
 		}
+		data->path_count = 1;
 	}
 	return 0;
 }

@@ -16,7 +16,7 @@
  * [ ] Generell error handling ..
 */
 
-void handle_dir(t_main *data, const char *path);
+int handle_dir(t_main *data, const char *path);
 
 static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_count) {
 	if (data->modes.reverse && !data->modes.time) {
@@ -30,10 +30,10 @@ static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_
 	}
 }
 
-
-void output_dir(t_main *data, struct dir_content *content, const char *path) {
+// returns non 0 on hard error
+int output_dir(t_main *data, struct dir_content *content, const char *path) {
 	if (!content->sub_file_count) {
-		return ;
+		return 0;
 	}
 	data->printed = true;
 	apply_sort(data, content->sub_files, content->sub_file_count);
@@ -47,18 +47,19 @@ void output_dir(t_main *data, struct dir_content *content, const char *path) {
 		}
 		char *file_path = get_sub_path(path, item->dirent.d_name);
 		if (!file_path) {
-			//todo: error: recursivly cleanup and then exit
+			ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
+			data->exit_status = errno;
+			return -1;
 		}
 		print_info(data, file_path, item->dirent.d_name, item->stats, content->max_file_size_in_dir);
 		free(file_path);
-			//&& item->dirent.d_type == DT_DIR
 		bool dir_should_be_added_recursivly = data->modes.recursive
 			&& S_ISDIR(item->stats.st_mode)
 			&& ft_strcmp(item->dirent.d_name, ".")
 			&& ft_strcmp(item->dirent.d_name, "..");
 		if (dir_should_be_added_recursivly) {
 			if (i != recursisive_dir_count) {
-				dyn_arr_add_save((void**)&content->sub_files, item,recursisive_dir_count++);
+				dyn_arr_add_save((void**)&content->sub_files, item, recursisive_dir_count++); //  allocation was already done and can not fail
 			} else {
 				recursisive_dir_count++;
 			}
@@ -68,18 +69,27 @@ void output_dir(t_main *data, struct dir_content *content, const char *path) {
 	for (int i = 0; i < recursisive_dir_count; i++) {
 		struct my_dir_ent *item = content->sub_files + i;
 		char *rec_dir = get_sub_path(path, item->dirent.d_name);
-		//todo: malloc err
-		handle_dir(data, rec_dir);
+		if (!rec_dir) {
+			ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
+			data->exit_status = errno;
+			return -1;
+		}
+		if (handle_dir(data, rec_dir)) {
+			free(rec_dir);
+			return -1;
+		}
 		free(rec_dir);
 	}
+	return 0;
 }
 
-// todo: extract a handle file function
-void handle_dir(t_main *data, const char *path) {
-	DIR *dir = opendir(path);
+// returns non 0 on hard error
+int handle_dir(t_main *data, const char *path) {
+	DIR *dir = opendir(path); // can fail
 	if (dir == NULL) {
 		ft_fprintf(2, "ft_ls: cannot open directory '%s': %s\n", path, strerror(errno));
-		return ;
+		data->exit_status = 2;
+		return 0;
 	}
 	if (data->printed) {
 		ft_printf("\n");
@@ -87,7 +97,13 @@ void handle_dir(t_main *data, const char *path) {
 	if (data->modes.recursive || data->printed || data->path_count > 1) {
 		ft_printf("%s:\n", path);
 	}
-	struct my_dir_ent* sub_files = (struct my_dir_ent*)dyn_arr_init(sizeof(struct my_dir_ent), 24);
+	struct my_dir_ent* sub_files = (struct my_dir_ent*)dyn_arr_init(sizeof(struct my_dir_ent), 24); // can fail
+	if (!sub_files) {
+		ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
+		data->exit_status = errno;
+		closedir(dir);
+		return -1;
+	}
 
 	int sub_file_count = 0;
 	size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
@@ -98,7 +114,6 @@ void handle_dir(t_main *data, const char *path) {
 		if (content->d_name[0] == '.' && !data->modes.all) {
 			continue;
 		}
-		//ft_fprintf(2, "dir content: %s\n", content->d_name);
 
 		/*Even though struct dirent is of a certain sice, it is not guaranteed
 		 * that the full struct is allocated. For short file names the allocation
@@ -106,23 +121,32 @@ void handle_dir(t_main *data, const char *path) {
 		struct my_dir_ent local;
 		ft_memcpy(&local.dirent, content, content->d_reclen);
 		if (data->modes.Long || data->modes.time || data->modes.recursive) {
-			char *sub_file_path = get_sub_path(path, local.dirent.d_name);
+			char *sub_file_path = get_sub_path(path, local.dirent.d_name);// can fail
 			if (!sub_file_path) {
-				//todo: error etc..
-				return;
+				data->exit_status = errno;
+				ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
+				dyn_arr_free((void**)(&sub_files));
+				closedir(dir);
+				return -1;
 			}
+
 			if (lstat(sub_file_path, &local.stats) != 0) {
-				//todo: err handling
+				data->exit_status = 2;
+				ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
+				free(sub_file_path);
+				continue ;
 			}
+
 			blocks_used_by_dir += local.stats.st_blocks;
 			free(sub_file_path);
 		}
 
 		if (dyn_arr_add_save((void**)(&sub_files), (void*)(&local), sub_file_count++)) {
-
-			ft_fprintf(2, "Malloc Error\n");
+			data->exit_status = errno;
+			ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
+			dyn_arr_free((void**)(&sub_files));
 			closedir(dir);
-			return ;
+			return -1;
 		}
 	}
 	closedir(dir);
@@ -137,8 +161,9 @@ void handle_dir(t_main *data, const char *path) {
 		ft_printf("total %u\n", blocks_used_by_dir / 2);
 	}
 
-	output_dir(data, &content, path);
+	int ret = output_dir(data, &content, path);
 	dyn_arr_free((void**)(&content.sub_files));
+	return ret;
 }
 
 bool treat_as_directory(t_main *data, struct stat stats, const char *path) {
@@ -147,7 +172,9 @@ bool treat_as_directory(t_main *data, struct stat stats, const char *path) {
 	}
 	if (S_ISLNK(stats.st_mode) && !data->modes.Long) {
 		struct stat link_target;
-		stat(path, &link_target);
+		if (stat(path, &link_target) < 0) {
+			return false;
+		}
 		if (S_ISDIR(link_target.st_mode)) {
 			return true;
 		}
@@ -178,14 +205,16 @@ void filter_non_dirs(t_main *data, const char *path) {
 	print_info(data, path, path, stats, max_file_size_in_dir);
 }
 
-void filter_dirs(t_main *data, const char *path) {
+// returns non 0 on fatal error
+int filter_dirs(t_main *data, const char *path) {
 	struct stat stats;
 	if (lstat(path, &stats) < 0) {
-		return ;
+		return 0;
 	}
 	if (treat_as_directory(data, stats, path)) {
-		handle_dir(data, path);
+		return handle_dir(data, path);
 	}
+	return 0;
 }
 
 int main(int ac, char **av) {
@@ -220,7 +249,9 @@ int main(int ac, char **av) {
 
 	i =0;
 	while (i < data.path_count) {
-		filter_dirs(&data, data.paths[i]);
+		if (filter_dirs(&data, data.paths[i])) {
+			break ;
+		}
 		i++;
 	}
 	cleanup_and_exit(&data, NULL, data.exit_status);
