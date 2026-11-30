@@ -38,7 +38,7 @@ bool cmp_paths_time_reverse(const void *a, const void *b) {
 	char *a_path = *(char **)a;
 	char *b_path = *(char **)b;
 
-	if (lstat(a_path, &stat_a) || stat(b_path, &stat_b)) {
+	if (lstat(a_path, &stat_a) || lstat(b_path, &stat_b)) {
 		return 0;
 	}
 

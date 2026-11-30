@@ -141,33 +141,41 @@ void handle_dir(t_main *data, const char *path) {
 	dyn_arr_free((void**)(&content.sub_files));
 }
 
-void filter_non_existing(t_main *data, const char *path) {
-	struct stat stat;
-	if (lstat(path, &stat) < 0) {
-		ft_fprintf(2, "ft_ls: cannot access '%s': %s\n", path, strerror(errno));
-		data->exit_status = 2;
-		return ;
-	}
-}
-
-void filter_non_dirs(t_main *data, const char *path) {
-	struct stat stats;
-	if (lstat(path, &stats) < 0) {
-		return ;
+bool treat_as_directory(t_main *data, struct stat stats, const char *path) {
+	if (S_ISDIR(stats.st_mode)) {
+		return true;
 	}
 	if (S_ISLNK(stats.st_mode) && !data->modes.Long) {
 		struct stat link_target;
 		stat(path, &link_target);
 		if (S_ISDIR(link_target.st_mode)) {
-			return ;
+			return true;
 		}
 	}
-	if (S_ISDIR(stats.st_mode)) {
-		return ;
-	} else {
-		size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
-		print_info(data, path, path, stats, max_file_size_in_dir);
+	return false;
+}
+
+void filter_errors(t_main *data, const char *path) {
+	struct stat stats;
+
+	if (lstat(path, &stats) < 0) {
+		ft_fprintf(2, "ft_ls: cannot access '%s': %s\n", path, strerror(errno));
+		data->exit_status = 2;
 	}
+}
+
+void filter_non_dirs(t_main *data, const char *path) {
+	struct stat stats;
+
+	if (lstat(path, &stats) < 0) {
+		return ;
+	}
+	if (treat_as_directory(data, stats, path)) {
+		return ;
+	}
+
+	size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
+	print_info(data, path, path, stats, max_file_size_in_dir);
 }
 
 void filter_dirs(t_main *data, const char *path) {
@@ -175,18 +183,9 @@ void filter_dirs(t_main *data, const char *path) {
 	if (lstat(path, &stats) < 0) {
 		return ;
 	}
-	if (S_ISLNK(stats.st_mode) && !data->modes.Long) {
-		struct stat link_target;
-		stat(path, &link_target);
-		if (S_ISDIR(link_target.st_mode)) {
-			handle_dir(data, path);
-			return ;
-		}
-	}
-	if (S_ISDIR(stats.st_mode)) {
+	if (treat_as_directory(data, stats, path)) {
 		handle_dir(data, path);
 	}
-
 }
 
 int main(int ac, char **av) {
@@ -207,15 +206,13 @@ int main(int ac, char **av) {
 		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths);
 	}
 
-	//todo: inefficient:
-	// the lstat result should be cached and not retrieved in each of the 3 filter calls
+	//todo: inefficient
 	int i =0;
 	while (i < data.path_count) {
-		filter_non_existing(&data, data.paths[i]);
+		filter_errors(&data, data.paths[i]);
 		i++;
 	}
-
-	i =0;
+	i = 0;
 	while (i < data.path_count) {
 		filter_non_dirs(&data, data.paths[i]);
 		i++;
