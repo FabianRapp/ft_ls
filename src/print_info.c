@@ -28,29 +28,39 @@ static inline char get_file_type(struct stat stats) {
 }
 
 #ifndef FILL_MODE_BIT
-#define FILL_MODE_BIT(modes, mask, target_dest, charecter) \
+#define FILL_MODE_BIT(modes, mask, target_dest, charecter, default_charecter) \
 	do {\
 		if ((modes) & (mask)) { \
 			target_dest = (charecter); \
 		} else {\
-			target_dest = '-';\
+			target_dest = default_charecter;\
 		}\
 	} while (0)
 #endif //FILL_MODE_BIT
 
 static inline void fill_mode_str(struct stat stats, char mode_str[11]) {
 	mode_str[0] = get_file_type(stats);
-	FILL_MODE_BIT(stats.st_mode, S_IRUSR, mode_str[1], 'r');
-	FILL_MODE_BIT(stats.st_mode, S_IWUSR, mode_str[2], 'w');
-	FILL_MODE_BIT(stats.st_mode, S_IXUSR, mode_str[3], 'x');
+	FILL_MODE_BIT(stats.st_mode, S_IRUSR, mode_str[1], 'r', '-');
+	FILL_MODE_BIT(stats.st_mode, S_IWUSR, mode_str[2], 'w', '-');
+	FILL_MODE_BIT(stats.st_mode, S_IXUSR, mode_str[3], 'x', '-');
 
-	FILL_MODE_BIT(stats.st_mode, S_IRGRP, mode_str[4], 'r');
-	FILL_MODE_BIT(stats.st_mode, S_IWGRP, mode_str[5], 'w');
-	FILL_MODE_BIT(stats.st_mode, S_IXGRP, mode_str[6], 'x');
+	FILL_MODE_BIT(stats.st_mode, S_IRGRP, mode_str[4], 'r', '-');
+	FILL_MODE_BIT(stats.st_mode, S_IWGRP, mode_str[5], 'w', '-');
+	FILL_MODE_BIT(stats.st_mode, S_IXGRP, mode_str[6], 'x', '-');
 
-	FILL_MODE_BIT(stats.st_mode, S_IROTH, mode_str[7], 'r');
-	FILL_MODE_BIT(stats.st_mode, S_IWOTH, mode_str[8], 'w');
-	FILL_MODE_BIT(stats.st_mode, S_IXOTH, mode_str[9], 'x');
+	FILL_MODE_BIT(stats.st_mode, S_IROTH, mode_str[7], 'r', '-');
+	FILL_MODE_BIT(stats.st_mode, S_IWOTH, mode_str[8], 'w', '-');
+	FILL_MODE_BIT(stats.st_mode, S_IXOTH, mode_str[9], 'x', '-');
+
+
+	char set_uid = (mode_str[3] == 'x') ? 's' : 'S';
+	char set_gid = (mode_str[6] == 'x') ? 's' : 'S';
+	char sticky = (mode_str[9] == 'x') ? 't' : 'T';
+
+	FILL_MODE_BIT(stats.st_mode, S_ISUID, mode_str[3], set_uid, mode_str[3]);
+	FILL_MODE_BIT(stats.st_mode, S_ISGID, mode_str[6], set_gid, mode_str[6]);
+	FILL_MODE_BIT(stats.st_mode, S_ISVTX, mode_str[9], sticky, mode_str[9]);
+
 
 	mode_str[10] = 0; // might be overwritten for ACL (bonus)
 	mode_str[11] = 0;
