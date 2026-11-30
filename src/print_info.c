@@ -1,4 +1,5 @@
 #include "ft_ls.h"
+#include "libft.h"
 #include <time.h>
 #include <pwd.h>
 #include <grp.h>
@@ -83,8 +84,33 @@ static inline void print_size(char mode_str[12], struct stat stats) {
 		uint64_t minor_id = ((dev >> 12) & 0xffffff00) | (dev & 0xff);
 		ft_printf("%u, %u", major_id, minor_id);
 	} else {
+
 		ft_printf("%u", stats.st_size);
 	}
+}
+
+static inline void print_time(struct stat stats) {
+	char *last_modified = ctime((time_t *)(&stats.st_mtim));
+	int time_len = ft_strlen(last_modified);
+	while (*last_modified != ' ') {
+		last_modified++;
+	}
+
+	time_t now = time(NULL);
+	if (now > stats.st_mtim.tv_sec + 15778476 || now < stats.st_mtim.tv_sec) {
+		time_len -= 4;
+		last_modified[time_len] = 0;
+		char *year = ft_strrchr(last_modified, ' ');
+		if (!year) {
+			return; // does not make sense
+		}
+		ft_strcpy(year - 8, year);
+		time_len -= 8;
+	} else {
+		// file was recently modified
+		time_len -= 12; // removes: newline, year spaces, column, seconds
+	}
+	write(1, last_modified, time_len);
 }
 
 //todo: needs to take max size of the files in the dir if i want the formatting to be good
@@ -121,15 +147,7 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 
 	print_size(mode_str, stats);
 
-	{ // time
-		char *last_modified = ctime((time_t *)(&stats.st_mtim));
-		while (*last_modified != ' ') {
-			last_modified++;
-		}
-		int time_len = ft_strlen(last_modified);
-		time_len -= 9; // -9: removes: newline, year spaces, column, seconds
-		write(1, last_modified, time_len);
-	}
+	print_time(stats);
 
 	ft_printf(" %s", display_name);
 

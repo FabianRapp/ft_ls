@@ -134,7 +134,7 @@ void handle_dir(t_main *data, const char *path) {
 	};
 
 	if (data->modes.Long) {
-		printf("total %u\n", blocks_used_by_dir / 2);
+		ft_printf("total %u\n", blocks_used_by_dir / 2);
 	}
 
 	output_dir(data, &content, path);
