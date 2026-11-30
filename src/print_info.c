@@ -116,8 +116,7 @@ static inline void print_time(struct stat stats) {
 	write(1, last_modified, time_len);
 }
 
-//todo: needs to take max size of the files in the dir if i want the formatting to be good
-void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, size_t max_file_size_in_dir) {
+void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, long int max_entry_size) {
 	data->printed = true;
 	if (!data->modes.Long) {
 		ft_printf("%s\n", display_name);
