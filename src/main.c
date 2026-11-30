@@ -151,29 +151,39 @@ void filter_non_existing(t_main *data, const char *path) {
 }
 
 void filter_non_dirs(t_main *data, const char *path) {
-	struct stat stat;
-	if (lstat(path, &stat) < 0) {
+	struct stat stats;
+	if (lstat(path, &stats) < 0) {
 		return ;
 	}
-	unsigned type_bits = stat.st_mode & S_IFMT;
-
-	if (type_bits == S_IFDIR) { //directory
-		return;
-		//todo: if is link and target of the link is a dir
+	if (S_ISLNK(stats.st_mode) && !data->modes.Long) {
+		struct stat link_target;
+		stat(path, &link_target);
+		if (S_ISDIR(link_target.st_mode)) {
+			return ;
+		}
+	}
+	if (S_ISDIR(stats.st_mode)) {
+		return ;
 	} else {
 		size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
-		print_info(data, path, path, stat, max_file_size_in_dir);
+		print_info(data, path, path, stats, max_file_size_in_dir);
 	}
 }
 
 void filter_dirs(t_main *data, const char *path) {
-	struct stat stat;
-	if (lstat(path, &stat) < 0) {
+	struct stat stats;
+	if (lstat(path, &stats) < 0) {
 		return ;
 	}
-	unsigned type_bits = stat.st_mode & S_IFMT;
-
-	if (type_bits == S_IFDIR) { //directory
+	if (S_ISLNK(stats.st_mode) && !data->modes.Long) {
+		struct stat link_target;
+		stat(path, &link_target);
+		if (S_ISDIR(link_target.st_mode)) {
+			handle_dir(data, path);
+			return ;
+		}
+	}
+	if (S_ISDIR(stats.st_mode)) {
 		handle_dir(data, path);
 	}
 
