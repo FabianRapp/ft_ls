@@ -146,7 +146,7 @@ void handle_dir(t_main *data, const char *path) {
 void filter_non_existing(const char *path) {
 	struct stat stat;
 	if (lstat(path, &stat) < 0) {
-		ft_fprintf(2, "Error with path: %s: %s\n", path, strerror(errno));
+		ft_fprintf(2, "ft_ls: cannot access '%s': %s\n", path, strerror(errno));
 		return ;
 	}
 }

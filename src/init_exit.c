@@ -100,11 +100,20 @@ int init(int ac, char **av, t_main *data) {
 	}
 	data->path_count = 0;
 
+	bool can_be_flag = true;
+
 	for (int i = 1; i < ac; i++) {
 
-		t_modes new_modes = args_type(data, av[i]);
-
-		data->modes.bits |= new_modes.bits;
+		if (can_be_flag && !ft_strcmp("--", av[i])) {
+			can_be_flag = false;
+			continue ;
+		}
+	
+		t_modes new_modes = {0};
+		if (can_be_flag) {
+			new_modes = args_type(data, av[i]);
+			data->modes.bits |= new_modes.bits;
+		}
 	
 		if (new_modes.bits == 0) { // current arg is a path
 			// todo: we need to look at every path
