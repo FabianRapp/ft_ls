@@ -21,6 +21,8 @@
  * [x] line splitting for multiple input paths, currently only for -R
 */
 
+void handle_dir(t_main *data, const char *path);
+
 char *get_sub_dir_path(const char *path, const char *sub_name) {
 	char *sub_dir;
 	int path_len = ft_strlen(path);
@@ -42,48 +44,6 @@ char *get_sub_dir_path(const char *path, const char *sub_name) {
 	return sub_dir;
 }
 
-//todo: long format
-//todo: needs to take max size of the files in the dir
-void print_info(t_main *data, const char *name, struct stat stats, size_t max_file_size_in_dir) {
-	//if (name[0] == '.' && !data->modes.all) {
-	//	return ;
-	//}
-	data->printed = true;
-	if (!data->modes.Long) {
-		ft_printf("%s\n", name);
-		return ;
-	}
-	//char *file_path = get_sub_dir_path(path, name); // todo: this was allready allocted and freed before, could be only alloced before
-	//if (!file_path) {
-	//	//todo: error etc..
-	//	return ;
-	//}
-
-	char *permissons = "---------";
-	char *owner = "OWNER";
-	char *flags = "FLAGS";
-	char *group = "GROUP";
-
-	//todo: missing link stuff
-	ft_printf("%s %u %s %s %u", permissons, stats.st_nlink, owner, group, stats.st_size);
-	//stats.st_atim
-
-
-	{ // time
-		char *last_modified = ctime((time_t *)(&stats.st_mtim));
-		while (*last_modified != ' ') {
-			last_modified++;
-		}
-		int time_len = ft_strlen(last_modified);
-		time_len -= 9; // -9: removes: newline, year spaces, column, seconds
-		write(1, last_modified, time_len);
-	}
-
-	ft_printf(" %s", name);
-	ft_printf("\n");
-	//free(file_path);
-}
-
 static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_count) {
 	if (data->modes.reverse && !data->modes.time) {
 		ft_sort(sub_files, sizeof(struct my_dir_ent), sub_file_count, cmp_dir_entry_reverse);
@@ -97,13 +57,10 @@ static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_
 }
 
 
-
-void handle_dir(t_main *data, const char *path);
-
 void rad_dir() {
 }
 
-void output_dir(t_main *data, struct dir_content content, char *path) {
+void output_dir(t_main *data, struct dir_content content, const char *path) {
 	if (!content.sub_file_count) {
 		return ;
 	}

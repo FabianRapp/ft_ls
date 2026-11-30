@@ -33,7 +33,6 @@ typedef union u_modes {
 struct my_dir_ent {
 	struct dirent dirent;
 	struct stat stats;
-	char *path; // for workaround in main() to sort by time and still have the path orianted control flow
 };
 
 typedef struct s_main {
@@ -61,5 +60,8 @@ bool cmp_dir_entry_time_reverse(const void *a, const void *b);
 // init_exit.c
 int init(int ac, char **av, t_main *data);
 [[noreturn]]void cleanup_and_exit(t_main *data, char *reason, int status);
+
+// print_info.c
+void print_info(t_main *data, const char *name, struct stat stats, size_t max_file_size_in_dir);
 
 #endif
