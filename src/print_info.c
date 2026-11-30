@@ -66,15 +66,18 @@ static inline void fill_mode_str(struct stat stats, char mode_str[11]) {
 	mode_str[11] = 0;
 }
 
-void print_link_target(const char *path) {
-	//todo: is a static buffer size like this fine?
+// returns non 0 on soft error
+int print_link_target(const char *path) {
 	static char buf[1024 + 4 + 1] = " -> ";
 
 	ssize_t readlink_ret = readlink(path, buf + 4, 1024);
 	if (readlink_ret < 0) {
-		return ;
+		write(1, "\n", 1);
+		ft_fprintf(2, "ft_ls: cannot open file '%s': %s\n", path, strerror(errno));
+		return -1;
 	}
 	write(1, buf, 4 + readlink_ret);
+	return 0;
 }
 
 static inline void print_size(char mode_str[12], struct stat stats) {
@@ -82,10 +85,10 @@ static inline void print_size(char mode_str[12], struct stat stats) {
 		uint64_t dev = stats.st_rdev;
 		uint64_t major_id = ((dev >> 32) & 0xfffff000) | ((dev >> 8) & 0xfff);
 		uint64_t minor_id = ((dev >> 12) & 0xffffff00) | (dev & 0xff);
-		ft_printf("%u, %u", major_id, minor_id);
+		ft_printf("%llu, %llu", (unsigned long long)major_id, (unsigned long long)minor_id);
 	} else {
 
-		ft_printf("%u", stats.st_size);
+		ft_printf("%llu", (unsigned long long)stats.st_size);
 	}
 }
 
@@ -117,11 +120,7 @@ static inline void print_time(struct stat stats) {
 void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, size_t max_file_size_in_dir) {
 	data->printed = true;
 	if (!data->modes.Long) {
-		//if (S_ISLNK(stats.st_mode)) {
-		//	print_link_target(path);
-		//} else {
-			ft_printf("%s\n", display_name);
-		//}
+		ft_printf("%s\n", display_name);
 		return ;
 	}
 
@@ -133,7 +132,7 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 	struct group *group_data = getgrgid(stats.st_gid);
 
 	ft_printf("%s ", mode_str);
-	ft_printf("%u ", stats.st_nlink);
+	ft_printf("%llu ", (unsigned long long)stats.st_nlink);
 
 	if (owner_data)
 		ft_printf("%s ", owner_data->pw_name);
@@ -152,7 +151,10 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 	ft_printf(" %s", display_name);
 
 	if (S_ISLNK(stats.st_mode)) {
-		print_link_target(path);
+		if (print_link_target(path)) {
+			data->exit_status = 2;
+			return ;
+		}
 	}
 	write(1, "\n", 1);
 }

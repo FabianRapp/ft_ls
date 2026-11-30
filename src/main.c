@@ -3,7 +3,6 @@
 #include <sys/types.h>
 #include <dirent.h>
 #include <errno.h>
-#include <assert.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -88,7 +87,11 @@ int handle_dir(t_main *data, const char *path) {
 	DIR *dir = opendir(path); // can fail
 	if (dir == NULL) {
 		ft_fprintf(2, "ft_ls: cannot open directory '%s': %s\n", path, strerror(errno));
-		data->exit_status = 2;
+		if (data->modes.recursive) {
+			data->exit_status = 1;
+		} else {
+			data->exit_status = 2;
+		}
 		return 0;
 	}
 	if (data->printed) {
@@ -132,7 +135,7 @@ int handle_dir(t_main *data, const char *path) {
 
 			if (lstat(sub_file_path, &local.stats) != 0) {
 				data->exit_status = 2;
-				ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
+				ft_fprintf(2, "ft_ls: error '%s': %s\n", local.dirent.d_name, strerror(errno));
 				free(sub_file_path);
 				continue ;
 			}
@@ -158,7 +161,7 @@ int handle_dir(t_main *data, const char *path) {
 	};
 
 	if (data->modes.Long) {
-		ft_printf("total %u\n", blocks_used_by_dir / 2);
+		ft_printf("total %llu\n", (unsigned long long)(blocks_used_by_dir / 2));
 	}
 
 	int ret = output_dir(data, &content, path);
