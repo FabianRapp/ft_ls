@@ -42,6 +42,7 @@ obj/%.o: %.c
 
 clean:
 	(cd libft && make clean) || true
+	rm -f $(OBJ)
 
 fclean: clean
 	rm -rf obj

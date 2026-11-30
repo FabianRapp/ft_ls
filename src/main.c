@@ -32,9 +32,6 @@ static void apply_sort(t_main *data, struct my_dir_ent* sub_files, int sub_file_
 
 
 void output_dir(t_main *data, struct dir_content *content, const char *path) {
-	//if (data->modes.Long) {
-		ft_printf("total %d\n", content->sub_file_count);
-	//}
 	if (!content->sub_file_count) {
 		return ;
 	}
@@ -94,6 +91,9 @@ void handle_dir(t_main *data, const char *path) {
 
 	int sub_file_count = 0;
 	size_t max_file_size_in_dir = 0; //todo: needs to be filles for -l
+
+	size_t blocks_used_by_dir = 0;
+
 	for (struct dirent *content = readdir(dir); content != NULL; content = readdir(dir)) {
 		if (content->d_name[0] == '.' && !data->modes.all) {
 			continue;
@@ -114,6 +114,7 @@ void handle_dir(t_main *data, const char *path) {
 			if (lstat(sub_file_path, &local.stats) != 0) {
 				//todo: err handling
 			}
+			blocks_used_by_dir += local.stats.st_blocks;
 			free(sub_file_path);
 		}
 
@@ -131,6 +132,11 @@ void handle_dir(t_main *data, const char *path) {
 		.sub_files = sub_files,
 		.max_file_size_in_dir=max_file_size_in_dir,
 	};
+
+	if (data->modes.Long) {
+		printf("total %u\n", blocks_used_by_dir / 2);
+	}
+
 	output_dir(data, &content, path);
 	dyn_arr_free((void**)(&content.sub_files));
 }
