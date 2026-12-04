@@ -64,7 +64,7 @@ bool cmp_dir_entry_time_reverse(const void *a, const void *b);
 
 // init_exit.c
 int init(int ac, char **av, t_main *data);
-[[noreturn]]void cleanup_and_exit(t_main *data, char *reason, int status);
+__attribute__((noreturn)) void cleanup_and_exit(t_main *data, char *reason, int status);
 
 // print_info.c
 void print_info(t_main *data, const char *path, const char *display_name, struct stat stats, const struct col_widths *widths);

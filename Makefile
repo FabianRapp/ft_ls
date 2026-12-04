@@ -1,9 +1,9 @@
 NAME := ft_ls
 TEST_NAME := run_tests
 
-CC := gcc
+CC := cc
 
-CFLAGS := -g -Wall -Wextra -Werror -fsanitize=address 
+CFLAGS := -g -Wall -Wextra -Werror -fsanitize=address
 LD_FLAGS := -fsanitize=address
 LIBFT := ./libft/libft.a
 

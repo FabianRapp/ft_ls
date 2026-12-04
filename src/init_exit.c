@@ -142,7 +142,7 @@ int init(int ac, char **av, t_main *data) {
 	return 0;
 }
 
-[[noreturn]]void cleanup_and_exit(t_main *data, char *reason, int status) {
+__attribute__((noreturn)) void cleanup_and_exit(t_main *data, char *reason, int status) {
 	for (int i = 0; i < data->path_count; i++) {
 		free(data->paths[i]);
 	}
