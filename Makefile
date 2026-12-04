@@ -26,7 +26,6 @@ $(NAME): $(LIBFT) $(OBJ)
 	@$(CC) $(CFLAGS) $(OBJ) $(LIBFT) -o $(NAME) $(LD_FLAGS)
 
 $(LIBFT):
-	@test -d libft || git clone https://github.com/FabianRapp/libft.git
 	@cd libft && make "CFLAGS=$(CFLAGS)"
 
 $(OBJ): src/ft_ls.h
