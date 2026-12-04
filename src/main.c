@@ -8,6 +8,10 @@
 #include <unistd.h>
 #include <time.h>
 
+inline int max(int a, int b) {
+	return a > b ? a : b;
+}
+
 /*
  * todo:
  * [ ] Malloc checks
@@ -47,7 +51,7 @@ int output_dir(t_main *data, struct dir_content *content, const char *path) {
 		char *file_path = get_sub_path(path, item->dirent.d_name);
 		if (!file_path) {
 			ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
-			data->exit_status = errno;
+			data->exit_status = 2;
 			return -1;
 		}
 		print_info(data, file_path, item->dirent.d_name, item->stats, &content->widths);
@@ -70,7 +74,7 @@ int output_dir(t_main *data, struct dir_content *content, const char *path) {
 		char *rec_dir = get_sub_path(path, item->dirent.d_name);
 		if (!rec_dir) {
 			ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
-			data->exit_status = errno;
+			data->exit_status = 2;
 			return -1;
 		}
 		if (handle_dir(data, rec_dir)) {
@@ -84,11 +88,11 @@ int output_dir(t_main *data, struct dir_content *content, const char *path) {
 
 // returns non 0 on hard error
 int handle_dir(t_main *data, const char *path) {
-	DIR *dir = opendir(path); // can fail
+	DIR *dir = opendir(path); // ["src/main.c", "src/cmp_utils.c""src/init_exit.c""src/print_info.c""src/utils.c" can fail
 	if (dir == NULL) {
 		ft_fprintf(2, "ft_ls: cannot open directory '%s': %s\n", path, strerror(errno));
 		if (data->modes.recursive) {
-			data->exit_status = 1;
+			data->exit_status = max(1, data->exit_status);
 		} else {
 			data->exit_status = 2;
 		}
@@ -104,7 +108,7 @@ int handle_dir(t_main *data, const char *path) {
 	struct my_dir_ent* sub_files = (struct my_dir_ent*)dyn_arr_init(sizeof(struct my_dir_ent), 24); // can fail
 	if (!sub_files) {
 		ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
-		data->exit_status = errno;
+		data->exit_status = 2;
 		closedir(dir);
 		return -1;
 	}
@@ -128,7 +132,7 @@ int handle_dir(t_main *data, const char *path) {
 		if (data->modes.Long || data->modes.time || data->modes.recursive) {
 			char *sub_file_path = get_sub_path(path, local.dirent.d_name);// can fail
 			if (!sub_file_path) {
-				data->exit_status = errno;
+				data->exit_status = 2;
 				ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
 				dyn_arr_free((void**)(&sub_files));
 				closedir(dir);
@@ -148,7 +152,7 @@ int handle_dir(t_main *data, const char *path) {
 		}
 
 		if (dyn_arr_add_save((void**)(&sub_files), (void*)(&local), sub_file_count++)) {
-			data->exit_status = errno;
+			data->exit_status = 2;
 			ft_fprintf(2, "ft_ls: error '%s': %s\n", path, strerror(errno));
 			dyn_arr_free((void**)(&sub_files));
 			closedir(dir);

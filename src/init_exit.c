@@ -96,7 +96,7 @@ int init(int ac, char **av, t_main *data) {
 	data->exit_status = 0;
 	data->paths = dyn_arr_init(sizeof(char *), 0);
 	if (!data->paths) {
-		cleanup_and_exit(data, strerror(errno), errno);
+		cleanup_and_exit(data, strerror(errno), 2);
 	}
 	data->path_count = 0;
 
@@ -123,7 +123,7 @@ int init(int ac, char **av, t_main *data) {
 			char *path = ft_strdup(av[i]);
 			if (!path || dyn_arr_add_save((void**)(&data->paths), (void*)(&path), data->path_count)) {
 				free(path);
-				cleanup_and_exit(data, strerror(errno), errno);
+				cleanup_and_exit(data, strerror(errno), 2);
 			}
 			data->path_count++;
 		}
@@ -135,7 +135,7 @@ int init(int ac, char **av, t_main *data) {
 		char *cur_dir = ft_strdup(".");
 		if (!cur_dir || dyn_arr_add_save((void**)(&data->paths), (void*)(&cur_dir), data->path_count)) {
 			free(cur_dir);
-			cleanup_and_exit(data, strerror(errno), errno);
+			cleanup_and_exit(data, strerror(errno), 2);
 		}
 		data->path_count = 1;
 	}
