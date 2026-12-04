@@ -99,6 +99,7 @@ int handle_dir(t_main *data, const char *path) {
 	}
 	if (data->modes.recursive || data->printed || data->path_count > 1) {
 		ft_printf("%s:\n", path);
+		data->printed = true;
 	}
 	struct my_dir_ent* sub_files = (struct my_dir_ent*)dyn_arr_init(sizeof(struct my_dir_ent), 24); // can fail
 	if (!sub_files) {
