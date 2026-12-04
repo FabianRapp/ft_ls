@@ -246,7 +246,6 @@ int main(int ac, char **av) {
 		ft_sort(data.paths + 0, sizeof(char *), data.path_count, cmp_paths);
 	}
 
-	//todo: inefficient
 	struct col_widths widths = {0};
 	int i =0;
 	while (i < data.path_count) {
