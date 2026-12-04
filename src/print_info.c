@@ -72,11 +72,12 @@ int print_link_target(const char *path) {
 
 	ssize_t readlink_ret = readlink(path, buf + 4, PATH_MAX);
 	if (readlink_ret < 0) {
-		write(1, "\n", 1);
+		ft_printf("\n");
 		ft_fprintf(2, "ft_ls: cannot open file '%s': %s\n", path, strerror(errno));
 		return -1;
 	}
-	write(1, buf, 4 + readlink_ret);
+	buf[4 + readlink_ret] = 0;
+	ft_printf("%s", buf);
 	return 0;
 }
 
@@ -95,7 +96,7 @@ static void put_padding(int count) {
 
 	while (count > 0) {
 		int chunk = count > (int)sizeof(padding) - 1 ? (int)sizeof(padding) - 1 : count;
-		write(1, padding, chunk);
+		ft_printf("%s", padding + sizeof(padding) - 1 - chunk);
 		count -= chunk;
 	}
 }
@@ -133,7 +134,8 @@ static inline void print_time(struct stat stats) {
 		// file was recently modified
 		time_len -= 12; // removes: newline, year spaces, column, seconds
 	}
-	write(1, last_modified, time_len);
+	last_modified[time_len] = 0;
+	ft_printf("%s", last_modified);
 }
 
 void update_widths(struct col_widths *widths, const struct stat *stats) {
@@ -183,5 +185,5 @@ void print_info(t_main *data, const char *path, const char *display_name, struct
 			return ;
 		}
 	}
-	write(1, "\n", 1);
+	ft_printf("\n");
 }
