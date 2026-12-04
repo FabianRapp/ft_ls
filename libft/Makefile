@@ -1,7 +1,7 @@
 NAME	:=	libft.a
 NDEBUG	:=
 #-DNDEBUG
-CFLAGS	:=	-Wall -Wextra -Werror -Ofast -march=native -g -fsanitize=address $(NDEBUG)
+CFLAGS	:=	-Wall -Wextra -Werror -Ofast -march=native -g $(NDEBUG)
 LDFLAGS := -lm $(NDEBUG)
 #-fsanitize=address -g
 CC		:=	cc
