@@ -4,7 +4,7 @@ TEST_NAME := run_tests
 CC := cc
 
 CFLAGS := -g -Wall -Wextra -Werror -Ofast
-LD_FLAGS := -fsanitize=address
+LD_FLAGS := 
 LIBFT := ./libft/libft.a
 
 SRC = \

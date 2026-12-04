@@ -88,7 +88,7 @@ int output_dir(t_main *data, struct dir_content *content, const char *path) {
 
 // returns non 0 on hard error
 int handle_dir(t_main *data, const char *path) {
-	DIR *dir = opendir(path); // ["src/main.c", "src/cmp_utils.c""src/init_exit.c""src/print_info.c""src/utils.c" can fail
+	DIR *dir = opendir(path);
 	if (dir == NULL) {
 		ft_fprintf(2, "ft_ls: cannot open directory '%s': %s\n", path, strerror(errno));
 		if (data->modes.recursive) {
